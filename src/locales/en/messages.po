@@ -691,6 +691,11 @@ msgid "diff.loadFailed"
 msgstr "Couldn't load this diff"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.fallback"
+msgstr "Couldn’t open the forum. Copy this address into your browser."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.repoUnavailable"
 msgstr "Couldn't open this repository—it may have moved or be on a disconnected drive."
@@ -990,6 +995,11 @@ msgstr "Got it"
 #: src/i18n/messages/review.ts
 msgid "review.head"
 msgstr "Head revision"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.title"
+msgstr "Help and feedback"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1385,6 +1395,11 @@ msgstr "Open {repo} at {path}"
 #: src/i18n/messages/settings.ts
 msgid "settings.openFile.action"
 msgstr "Open settings.json"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.hint"
+msgstr "Open the public gitwink forum in your browser."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -2131,6 +2146,11 @@ msgstr "Updating commit count"
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.updatingCommitCounts"
 msgstr "Updating commits for the current author and time filters"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.forum"
+msgstr "Usage questions and feature requests (Discord)"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts

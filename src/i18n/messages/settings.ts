@@ -117,4 +117,17 @@ export const settingsMessages = {
     message:
       "Check {provider} at startup and every 24 hours. A tray dot appears when an update is ready.",
   }),
+  supportTitle: msg({ id: "settings.support.title", message: "Help and feedback" }),
+  supportForum: msg({
+    id: "settings.support.forum",
+    message: "Usage questions and feature requests (Discord)",
+  }),
+  supportHint: msg({
+    id: "settings.support.hint",
+    message: "Open the public gitwink forum in your browser.",
+  }),
+  supportFallback: msg({
+    id: "settings.support.fallback",
+    message: "Couldn’t open the forum. Copy this address into your browser.",
+  }),
 } as const;

@@ -16,6 +16,7 @@ import {
   type PanelSizePreset,
 } from "../lib/ipc";
 import { ExcludedReposSection } from "./settings/ExcludedReposSection";
+import { SupportSection } from "./settings/SupportSection";
 
 /** UI-scale slider bounds — mirror UI_SCALE_MIN/MAX in commands.rs. 100%
  *  is the floor: the diff/timeline default is the most compact legible
@@ -510,6 +511,8 @@ export function Settings() {
           </span>
         </label>
       </section>
+
+      <SupportSection />
 
       <footer className="settings-footer">
         <button

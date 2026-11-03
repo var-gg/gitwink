@@ -691,6 +691,11 @@ msgid "diff.loadFailed"
 msgstr "이 diff를 불러오지 못했습니다"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.fallback"
+msgstr "포럼을 열 수 없습니다. 이 주소를 복사해 브라우저에 붙여 넣으세요."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.repoUnavailable"
 msgstr "이 저장소를 열지 못했습니다. 이동했거나 연결이 끊긴 드라이브에 있을 수 있습니다."
@@ -990,6 +995,11 @@ msgstr "확인"
 #: src/i18n/messages/review.ts
 msgid "review.head"
 msgstr "대상 커밋"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.title"
+msgstr "도움말 및 피드백"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1385,6 +1395,11 @@ msgstr "{path}의 {repo} 열기"
 #: src/i18n/messages/settings.ts
 msgid "settings.openFile.action"
 msgstr "settings.json 열기"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.hint"
+msgstr "브라우저에서 gitwink 공개 포럼을 엽니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -2131,6 +2146,11 @@ msgstr "커밋 개수 갱신 중"
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.updatingCommitCounts"
 msgstr "현재 작성자 및 기간 필터의 커밋 갱신 중"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/settings.ts
+msgid "settings.support.forum"
+msgstr "사용법 질문·기능 제안 (Discord)"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
