@@ -8,6 +8,17 @@ static atomic_bool foregroundLaunch;
 
 void gitwink_observe_launch(void) {
     @autoreleasepool {
+        // Sample before the runtime's did-finish delegate can activate the
+        // app itself. An open-in-background request or a raw executable can
+        // also deliver an ordinary 'oapp' event with the default-launch key.
+        __block BOOL activeAtLaunch = NO;
+        [[NSNotificationCenter defaultCenter]
+            addObserverForName:NSApplicationWillFinishLaunchingNotification
+                        object:nil
+                         queue:nil
+                    usingBlock:^(NSNotification *note) {
+            activeAtLaunch = NSApp.active && !NSApp.hidden;
+        }];
         [[NSNotificationCenter defaultCenter]
             addObserverForName:NSApplicationDidFinishLaunchingNotification
                         object:nil
@@ -20,7 +31,7 @@ void gitwink_observe_launch(void) {
                               [event paramDescriptorForKeyword:keyAELaunchedAsServiceItem] ||
                               reason.enumCodeValue == keyAELaunchedAsLogInItem ||
                               reason.enumCodeValue == keyAELaunchedAsServiceItem;
-            atomic_store(&foregroundLaunch, normal && !background && !NSApp.hidden &&
+            atomic_store(&foregroundLaunch, activeAtLaunch && normal && !background && !NSApp.hidden &&
                 event.eventClass == kCoreEventClass && event.eventID == kAEOpenApplication);
         }];
     }
