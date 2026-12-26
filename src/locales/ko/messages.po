@@ -114,6 +114,11 @@ msgid "panel.fileHistory.commitsScanned"
 msgstr "커밋 {count}개 확인"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.hiddenSelection"
+msgstr "숨겨진 선택 {count}개는 복사에서 제외"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "time.daysAgo"
 msgstr "{count}일 전"
@@ -466,6 +471,11 @@ msgid "filters.clear"
 msgstr "필터 지우기"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.clearMatches"
+msgstr "결과 선택 해제"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.clear"
 msgstr "저장소 필터 지우기"
@@ -601,6 +611,11 @@ msgid "timeline.copy.ai"
 msgstr "AI 컨텍스트로 복사"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.copyCount"
+msgstr "파일 {count}개를 AI 문맥으로 복사"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "timeline.copy.aiTitle"
 msgstr "AI 컨텍스트로 복사 (c)"
@@ -634,11 +649,6 @@ msgstr "파일 경로 복사"
 #: src/i18n/messages/diff.ts
 msgid "clipboard.copyFullHash"
 msgstr "전체 해시 복사"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/review.ts
-msgid "review.copy"
-msgstr "선택 파일을 AI 문맥으로 복사"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1843,8 +1853,8 @@ msgstr "변경 내용을 확인할 파일을 선택하세요."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
-msgid "review.all"
-msgstr "전체 선택"
+msgid "review.selectTracked"
+msgstr "추적 파일 {count}개 선택"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts

@@ -114,6 +114,11 @@ msgid "panel.fileHistory.commitsScanned"
 msgstr "{count} commits scanned"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.hiddenSelection"
+msgstr "{count} hidden selections excluded from copy"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "time.daysAgo"
 msgstr "{count}d ago"
@@ -466,6 +471,11 @@ msgid "filters.clear"
 msgstr "Clear filter"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.clearMatches"
+msgstr "Clear matches"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.clear"
 msgstr "Clear repository filter"
@@ -601,6 +611,11 @@ msgid "timeline.copy.ai"
 msgstr "Copy as AI context"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.copyCount"
+msgstr "Copy as AI context ({count})"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "timeline.copy.aiTitle"
 msgstr "Copy as AI context (c)"
@@ -634,11 +649,6 @@ msgstr "Copy file path"
 #: src/i18n/messages/diff.ts
 msgid "clipboard.copyFullHash"
 msgstr "Copy full hash"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/review.ts
-msgid "review.copy"
-msgstr "Copy selected as AI context"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1843,8 +1853,8 @@ msgstr "Select a file to inspect its changes."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
-msgid "review.all"
-msgstr "Select all"
+msgid "review.selectTracked"
+msgstr "Select tracked ({count})"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts

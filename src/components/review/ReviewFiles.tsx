@@ -6,21 +6,35 @@ import { translate } from "../../i18n/translate";
 import type { ReviewFile } from "../../lib/review/ipc";
 import { FILE_STATUS_BADGES } from "../../lib/changedFileBadge";
 
-export function ReviewFiles({ files, active, onOpen, selected, onSelect }: {
+export function ReviewFiles({ files, visible, query, onQuery, active, onOpen, selected, onSelect, busy, hidden }: {
+  visible: ReviewFile[]; query: string; onQuery: (query: string) => void; busy: boolean; hidden: number;
   files: ReviewFile[]; active: string | null; onOpen: (id: string) => void;
   selected: Set<string>; onSelect: (ids: Set<string>) => void;
 }) {
   const { i18n } = useLingui();
-  const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(300);
-  const visible = files.filter(f => `${f.path} ${f.oldPath ?? ""}`.toLowerCase().includes(query.toLowerCase()));
+  const tracked = visible.filter(f => f.group !== "untracked");
+  function selectMatches(checked: boolean) {
+    const next = new Set(selected);
+    if (checked) tracked.forEach(f => next.add(f.id));
+    else visible.forEach(f => next.delete(f.id));
+    onSelect(next);
+  }
   const groups = { range: m.changes, staged: m.staged, unstaged: m.unstaged, untracked: m.untracked };
   return <aside className="review-files">
     <div className="review-file-tools">
-      <input aria-label={i18n._(m.filter)} placeholder={i18n._(m.filter)} value={query} onChange={e => setQuery(e.target.value)} />
-      <div><button onClick={() => onSelect(new Set(files.map(f => f.id)))}>{i18n._(m.all)}</button>
-        <button onClick={() => onSelect(new Set())}>{i18n._(m.none)}</button></div>
-      <small>{translate(i18n, m.selected, { selected: selected.size, total: files.length })}</small>
+      <input aria-label={i18n._(m.filter)} placeholder={i18n._(m.filter)} value={query} disabled={busy} onChange={e => { setLimit(300); onQuery(e.target.value); }} />
+      <div>
+        <button disabled={busy || !tracked.length} onClick={() => selectMatches(true)}>
+          {translate(i18n, m.selectTracked, { count: tracked.length })}
+        </button>
+        <button disabled={busy || selected.size === hidden} onClick={() => selectMatches(false)}>
+          {i18n._(query ? m.clearMatches : m.none)}
+        </button>
+      </div>
+      <small role="status">{translate(i18n, m.selected, { selected: selected.size - hidden, total: visible.length })}
+        {hidden > 0 && <strong className="review-hidden">{translate(i18n, m.hiddenSelection, { count: hidden })}</strong>}
+      </small>
     </div>
     <div className="review-file-scroll">
       {Object.entries(groups).map(([group, label]) => {
@@ -30,10 +44,10 @@ export function ReviewFiles({ files, active, onOpen, selected, onSelect }: {
           {groupFiles.slice(0, limit).map(f => {
             const badge = FILE_STATUS_BADGES[f.status] ?? FILE_STATUS_BADGES.modified;
             return <div key={f.id} className={`review-file-row${active === f.id ? " active" : ""}`}>
-              <input type="checkbox" aria-label={f.path} checked={selected.has(f.id)} onChange={e => {
+              <input type="checkbox" disabled={busy} aria-label={f.path} checked={selected.has(f.id)} onChange={e => {
                 const next = new Set(selected); if (e.target.checked) next.add(f.id); else next.delete(f.id); onSelect(next);
               }} />
-              <button onClick={() => onOpen(f.id)} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>
+              <button disabled={busy} onClick={() => onOpen(f.id)} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>
                 <span className={`changed-file-badge ${badge.cls}`}>{badge.label}</span>
                 <span className="review-file-path">{f.path}{f.oldPath && <small>← {f.oldPath}</small>}</span>
                 <small>{f.isBinary ? "bin" : `+${f.insertions} −${f.deletions}`}</small>

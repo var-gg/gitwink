@@ -114,6 +114,11 @@ msgid "panel.fileHistory.commitsScanned"
 msgstr "{count}件のコミットを走査"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.hiddenSelection"
+msgstr "非表示の選択{count}件はコピー対象外"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "time.daysAgo"
 msgstr "{count}日前"
@@ -466,6 +471,11 @@ msgid "filters.clear"
 msgstr "フィルターを解除"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.clearMatches"
+msgstr "一致分を解除"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.clear"
 msgstr "リポジトリフィルターを解除"
@@ -601,6 +611,11 @@ msgid "timeline.copy.ai"
 msgstr "AI コンテキストとしてコピー"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.copyCount"
+msgstr "{count}件を AI 用にコピー"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "timeline.copy.aiTitle"
 msgstr "AI コンテキストとしてコピー（c）"
@@ -634,11 +649,6 @@ msgstr "ファイルパスをコピー"
 #: src/i18n/messages/diff.ts
 msgid "clipboard.copyFullHash"
 msgstr "完全なハッシュをコピー"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/review.ts
-msgid "review.copy"
-msgstr "選択したファイルをAI用にコピー"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1843,8 +1853,8 @@ msgstr "変更を確認するファイルを選択してください。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
-msgid "review.all"
-msgstr "すべて選択"
+msgid "review.selectTracked"
+msgstr "追跡中の{count}件を選択"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
