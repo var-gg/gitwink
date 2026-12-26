@@ -266,6 +266,7 @@ function App() {
     scope: string;
     fingerprint: string;
   } | null>(null);
+  const loadedHistory = useRef<typeof fileHistoryRefsFingerprint>(null);
 
   // The exact target stays injected until the user navigates away, even when
   // it sits outside the normal bounded single-repo snapshot.
@@ -500,7 +501,7 @@ function App() {
     runFetch: runFetchNow,
   } = useOriginFetch({
     repoPath: selectedRepoPath,
-    enabled: singleMode,
+    enabled: singleMode && !queueOpen,
     capabilityNonce: fetchCapabilityNonce,
     onFetched: refreshAfterFetch,
   });
@@ -965,7 +966,7 @@ function App() {
   // apart from the selection-reset effect above so this refresh never resets
   // the user's current branch filter.
   useEffect(() => {
-    if (!singleMode || !selectedRepoPath) return;
+    if (queueOpen || !singleMode || !selectedRepoPath) return;
     let cancelled = false;
     const repoChanged = branchesRepoPathRef.current !== selectedRepoPath;
     branchesRepoPathRef.current = selectedRepoPath;
@@ -984,7 +985,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [singleMode, selectedRepoPath, refsNonce]);
+  }, [singleMode, selectedRepoPath, refsNonce, queueOpen]);
 
   // Persist the BranchChip selection per repo so it survives across
   // sessions. "all" is stored as an empty list (absence ⇒ "all"), so the
@@ -1263,6 +1264,7 @@ function App() {
   //   • single REMOTE ref focused → no badge (remote refs have no upstream
   //     of their own in our model).
   useEffect(() => {
+    if (queueOpen) return;
     if (!singleMode) {
       setUpstream(null);
       return;
@@ -1298,7 +1300,7 @@ function App() {
     // refsNonce: recompute ahead/behind + fetch-age when refs move under us
     // (an auto-fetch landing, a local commit) — but NOT on a plain summon, so
     // the potentially-pricey graph walk stays off the re-show hot path.
-  }, [selectedRepoPath, singleMode, selectedBranches, refsNonce]);
+  }, [selectedRepoPath, singleMode, selectedBranches, refsNonce, queueOpen]);
 
   // ----- single-repo mode: commits (depends on repo, branches, window) -----
   // All three dimensions of the filter must be in the dep list — otherwise
@@ -1412,6 +1414,12 @@ function App() {
   // preserves this state object, so the second signal cannot cancel/restart a
   // 50k-commit history job.
   useEffect(() => {
+    // Returning from the queue must first verify today's refs, even if a
+    // watcher event was missed. Keep the last successful rows in place.
+    if (queueOpen) {
+      setFileHistoryRefsFingerprint(null);
+      return;
+    }
     if (!singleMode || !selectedRepoPath) return;
     if (!fileHistory || fileHistory.repoPath !== selectedRepoPath) return;
     let cancelled = false;
@@ -1437,7 +1445,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [singleMode, selectedRepoPath, fileHistory, refsNonce]);
+  }, [singleMode, selectedRepoPath, fileHistory, refsNonce, queueOpen]);
 
   // ----- file-history commits (dedicated effect) -----
   // The capped history walk is the panel's most expensive single query (up
@@ -1446,12 +1454,18 @@ function App() {
   // Deliberately NOT refreshNonce — a plain panel re-summon (and the
   // summon's own auto-fetch echo) repeated the multi-second scan for nothing.
   useEffect(() => {
-    if (!singleMode || !selectedRepoPath) return;
-    if (!fileHistory || fileHistory.repoPath !== selectedRepoPath) return;
+    if (!singleMode || !selectedRepoPath || fileHistory?.repoPath !== selectedRepoPath) {
+      loadedHistory.current = null;
+      return;
+    }
+    if (queueOpen) return;
     let cancelled = false;
     const { repoPath, filePath } = fileHistory;
     const scope = `${repoPath}\u0000${filePath}`;
     if (fileHistoryRefsFingerprint?.scope !== scope) return;
+    if (loadedHistory.current?.scope === scope &&
+        loadedHistory.current.fingerprint === fileHistoryRefsFingerprint.fingerprint) return;
+    loadedHistory.current = null;
     const operationId = `${Date.now().toString(36)}-${(
       ++fileHistoryOperationRef.current
     ).toString(36)}`;
@@ -1470,6 +1484,10 @@ function App() {
         // false "Couldn't open" error while the replacement scope is loading.
         if (!cancelled && result) {
           const { rows, ...coverage } = result;
+          if (fileHistoryRefsFingerprint.fingerprint &&
+              !fileHistoryRefsFingerprint.fingerprint.startsWith("unavailable:")) {
+            loadedHistory.current = fileHistoryRefsFingerprint;
+          }
           setCommits(rows);
           setFileHistoryCoverage(coverage);
           setFileHistoryError(false);
@@ -1492,6 +1510,7 @@ function App() {
     selectedRepoPath,
     fileHistory,
     fileHistoryRefsFingerprint,
+    queueOpen,
   ]);
 
   // ----- `/` (or Ctrl+F): summon the commit search bar -----
