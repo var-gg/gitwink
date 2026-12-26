@@ -987,9 +987,7 @@ pub fn take_pending_diff_open(state: tauri::State<'_, PendingDiff>) -> Option<Di
 /// (the ✕ button and any global dismiss action both route here).
 #[tauri::command]
 pub fn dismiss_panel(app: AppHandle) {
-    if let Some(panel) = app.get_webview_window("panel") {
-        let _ = panel.hide();
-    }
+    window::hide_panel(&app);
     // Restore the default always-on-top for the current mode (glance →
     // true; pinned → false) so a later summon lands in the right state
     // regardless of what open_diff / open_settings left behind. assert
@@ -1268,7 +1266,7 @@ pub struct FileHistoryOpen {
 #[tauri::command]
 pub fn open_file_history(app: AppHandle, repo_path: String, file_path: String) {
     if let Some(panel) = app.get_webview_window("panel") {
-        let _ = panel.show();
+        window::reveal_panel(&panel);
         let _ = panel.set_focus();
     }
     let _ = app.emit_to(

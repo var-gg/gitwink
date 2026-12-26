@@ -84,6 +84,7 @@ import { isSearchResultCurrent } from "./lib/searchResolution";
 import { useContextualFacets } from "./hooks/useContextualFacets";
 import { useOriginFetch } from "./hooks/useOriginFetch";
 import { usePanelViewportClass } from "./hooks/usePanelViewportClass";
+import { usePanelVisibility } from "./hooks/usePanelVisibility";
 import { usePanelWindowState } from "./hooks/usePanelWindowState";
 import { useRepositoryIntake } from "./hooks/useRepositoryIntake";
 import { mergeAnchoredCommit } from "./lib/controlHandoff";
@@ -437,6 +438,7 @@ function App() {
   const pinned = usePanelPinned();
   const panelWindow = usePanelWindowState();
   const panelViewport = usePanelViewportClass();
+  const panelVisible = usePanelVisibility();
 
   // A resize can swap the individual search chips for the compact scope
   // editor (or vice versa). Retire an overlay anchored to the old layout so
@@ -581,6 +583,7 @@ function App() {
   // atomically. Existing published snapshots stay usable during refresh.
   useEffect(() => {
     if (
+      !panelVisible ||
       !historyDemanded ||
       (Array.isArray(historyRepoIds) && historyRepoIds.length === 0)
     ) {
@@ -656,6 +659,7 @@ function App() {
     // recreated by catalog reducers without changing the requested scope.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    panelVisible,
     historyDemanded,
     historyScopeKey,
     historyIndexRetryNonce,

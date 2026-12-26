@@ -36,16 +36,22 @@ pub fn toggle_panel(app: &AppHandle) {
     let visible = window.is_visible().unwrap_or(false);
     let focused = window.is_focused().unwrap_or(false);
     match panel_toggle_intent(visible, focused) {
-        PanelToggleIntent::Hide => {
-            let _ = window.hide();
-        }
+        PanelToggleIntent::Hide => hide_panel(app),
         PanelToggleIntent::Surface => surface_panel(app, &window, !visible),
     }
 }
 
 pub fn hide_panel(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(PANEL_LABEL) {
-        let _ = window.hide();
+        if window.hide().is_ok() {
+            let _ = window.emit("panel://visibility", false);
+        }
+    }
+}
+
+pub(crate) fn reveal_panel(window: &WebviewWindow) {
+    if window.show().is_ok() {
+        let _ = window.emit("panel://visibility", true);
     }
 }
 
@@ -65,7 +71,7 @@ fn surface_panel(app: &AppHandle, window: &WebviewWindow, reposition: bool) {
         position_panel(window);
     }
     let _ = window.unminimize();
-    let _ = window.show();
+    reveal_panel(window);
     // Apply stacking after the native window is visible. Settings/diff,
     // maximize and pin state still decide whether topmost is appropriate.
     assert_panel_always_on_top(app);
