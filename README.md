@@ -117,6 +117,9 @@ agent commits  →  tray click  →  inline expand  →  "Copy as AI context"
 - Unified commit timeline across all repos, with composable Repo, Time,
   Author, and (in single-repo mode) Branch filters. Search stays inside
   the active filter combination instead of becoming a separate view.
+  Changing dates during a search fills missing local results beyond the
+  timeline limits. Counts stay provisional while coverage is uncertain.
+  **Check full history** keeps your filters and checks the local graph.
 - Per-row markers — `●` commit · `◆` merge · `★` tagged. Branch label
   badges for commits that aren't on the currently checked-out branch.
 - Single-repo mode: pick a repo and the panel switches to a per-branch
@@ -143,9 +146,14 @@ agent commits  →  tray click  →  inline expand  →  "Copy as AI context"
   to paste into Claude / Codex / Cursor.
 - Work review — compare two exact commits, see net changes since a saved
   reviewed baseline, or inspect staged/unstaged/untracked changes separately.
-  Select a repository, then **Review work**. Baselines advance only when you
-  explicitly mark the inspected HEAD reviewed; concurrent changes require a
-  refresh. Untracked files require explicit selection before viewing/copying.
+  Select a repository, then **Review work**. To advance an existing baseline,
+  review from that point through the current HEAD. A narrower comparison
+  offers the earlier changes or a separate, confirmed baseline move. Apply
+  edited revisions before copying or marking reviewed.
+- Review copy includes only checked files matching the file filter. Bulk
+  selection picks tracked matches. Open an untracked file to read it, and
+  check it individually to include it. Refreshing the same scope preserves
+  tracked exclusions and clears untracked selections.
 - Bounded AI context for selected review files includes full revisions, paths,
   snapshot identity and omission notes within 64 KiB. No automatic AI upload.
 - Agent control surface — `gitwinkctl capabilities --json`, exact commit,

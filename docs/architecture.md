@@ -20,6 +20,9 @@
 |    discovery.rs  ignore + walkdir repo scan         |
 |    git.rs        git2 read-only wrappers            |
 |    cache.rs      rusqlite layer                     |
+|    search_window.rs  date-scoped history demand     |
+|    history_*.rs  walks, publishing and search       |
+|    review_*.rs   snapshots, local baselines, copy   |
 |    tray.rs       tray icon + menu                   |
 |    window.rs     panel show/hide/position           |
 +-----------------------------------------------------+
@@ -61,17 +64,57 @@
 
 ## Data locations
 
-- SQLite cache: `%APPDATA%\gitwink\cache.db` (Windows) /
-  `~/Library/Application Support/gitwink/cache.db` (macOS)
-- Settings JSON: same directory, `settings.json`
-- Bounded local activity log: same directory, `scan.log` (discovery summaries
-  plus categorized fetch flight, attempt and timing diagnostics; no remote URL
-  or raw Git stderr)
+- `cache.db` and `settings.json` use Tauri's app config directory for
+  the configured identifier (`gg.var.gitwink`).
+- `review.sqlite` lives in Tauri's app data directory. These user decisions
+  survive cache maintenance. Do not treat this database as a rebuildable index.
+- The app config directory also contains `scan.log`, a bounded local log
+  of discovery summaries and categorized fetch attempts and timings.
+  It excludes remote URLs and raw Git stderr.
 
 ## Focused contracts
 
 - [Update delivery](update-delivery.md) — distribution matrix, capability
   boundary and provider safety invariants.
+
+### Search and history
+
+- A date-scoped query paints cached results first. `useSearchWindow` keys
+  demand by repository scope, availability and date. The Rust worker can
+  reuse a retained scan or stream missing rows in batches. Reuse checks the
+  catalog fence, refs, date, last destructive generation and visible row
+  counts. An incomplete walk, a shallow clone, an offline path or a stale
+  publication keeps the result provisional. Choosing **Check full history**
+  requests the full worker without clearing filters.
+- The full worker publishes membership after exhaustive traversal and root
+  validation. During a rebuild, readers stay on the last publication. Rolling
+  reconciliation must preserve published and staging rows and the first
+  scan's fallback. Cancelling a scan leaves the previous results readable.
+  Full walks stream without a preliminary time sort. SQLite orders the
+  visible result. Hiding the panel releases demand and stops status polling.
+- Learned roots rotate by least recent attempt with score as a tie-break.
+  Each traversal enforces its own depth and entry limits. Branch counts
+  reuse identical tips with the same count cap within one request.
+
+### Review and copy
+
+- A review binds a worktree path, physical repository identity, branch,
+  exact revisions and the prior local baseline. A normal acknowledgement
+  advances an existing baseline only from that revision through live HEAD.
+  Moving from a different point or reconnecting a replacement clone needs
+  separate confirmation. An empty explicit range cannot write. After the
+  SQLite writer lock is acquired, compare the stored record and revalidate
+  catalog membership, identity, branch and HEAD immediately before writing.
+- Current changes use logical index entries and tracked content. Untracked
+  content is read on demand and pinned to that snapshot. A 256 MiB budget
+  covers changed tracked content and selected untracked files. A large
+  unselected untracked file does not block other paths.
+- The filtered selection drives the visible count, patch IDs and final
+  clipboard context. Share a rename-aware comparison within a batch.
+  At most 32 text patches and 40 KiB of patch text fit in a request. The
+  64 KiB total includes revisions, descriptions and omissions. Validate all
+  selected paths again before writing, including metadata-only selections.
+  A file filter narrows copying. It does not redefine the commit interval.
 
 ## v0.1 → v0.2 sketch
 
