@@ -564,6 +564,8 @@ function App() {
     searchHistoryDemanded || (!singleMode && windowDays === "all");
   const searchIncomplete = searchWindow.notice != null ||
     (searchHistoryDemanded && (historyIndexError || !historyIndexStatus?.allComplete));
+  const checkingSearch = searchWindow.notice === "pending" ||
+    (searchHistoryDemanded && !historyIndexError && !historyIndexStatus?.settled);
 
   // Complete history is deliberately absent from startup. Search and the
   // all-time fleet view request only their exact repo scope, then poll one
@@ -1951,7 +1953,8 @@ function App() {
           searchInput={searchInput}
           searching={searching}
           searchResolved={searchResolved}
-          searchCount={searchCount}
+          searchCount={checkingSearch && searchCount === 0 ? null : searchCount}
+          searchIncomplete={searchIncomplete}
           searchFocusNonce={searchFocusNonce}
           searchActiveDescendant={searchActiveDescendant}
           searchScopeLabel={searchScopeLabel}

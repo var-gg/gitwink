@@ -245,6 +245,7 @@ export const filterMessages = {
     message: "Search commits",
   }),
   clearSearch: msg({ id: "filters.search.clear", message: "Clear search" }),
+  partialCount: msg({ id: "filters.search.partialCount", message: "Found so far · {count}" }),
   searchMatchCount: msg({
     id: "filters.search.matchCount",
     message: "{count, plural, one {# match} other {# matches}}",

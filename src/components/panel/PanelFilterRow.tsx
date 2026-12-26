@@ -34,6 +34,7 @@ export interface PanelFilterRowProps {
   searching: boolean;
   searchResolved: boolean;
   searchCount: number | null;
+  searchIncomplete?: boolean;
   searchFocusNonce: number;
   searchActiveDescendant: string | null;
   searchScopeLabel: string;

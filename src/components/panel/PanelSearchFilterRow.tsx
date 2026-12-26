@@ -29,6 +29,7 @@ export function PanelSearchFilterRow(props: PanelFilterRowProps) {
       <SearchBar
         value={props.searchInput}
         count={props.searching && props.searchResolved ? props.searchCount : null}
+        partial={props.searchIncomplete}
         focusNonce={props.searchFocusNonce}
         resultsListId={SEARCH_RESULTS_LIST_ID}
         resultsAvailable={

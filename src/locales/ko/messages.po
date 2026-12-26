@@ -1006,6 +1006,11 @@ msgid "panel.chrome.forwardTitle"
 msgstr "앞으로(Alt+→)"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/filters.ts
+msgid "filters.search.partialCount"
+msgstr "현재 {count}건"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.context.full"
 msgstr "전체"
@@ -1662,6 +1667,11 @@ msgid "filters.authors.sortRecent"
 msgstr "최근"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.recentOnly"
+msgstr "최근 이력 기준 · 저장소 {count}개의 전체 이력 미확인"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "새로고침"
@@ -1685,6 +1695,11 @@ msgstr "원격 추적 ref는 로컬에서 읽습니다—IDE 또는 CLI, 패널�
 #: src/i18n/messages/panel.ts
 msgid "timeline.remoteTips"
 msgstr "이 커밋의 원격 추적 ref (읽기 전용, 마지막 Git fetch 기준). {count}개 더 있음."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "timeline.search.allHistory"
+msgstr "기간 제한 풀기"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1765,11 +1780,6 @@ msgstr "이전 패널 크기로 복원"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.restoring"
 msgstr "복원 중…"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.search.recentOnly"
-msgstr "최근 이력 기준 · 저장소 {count}개의 전체 이력 미확인"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1865,11 +1875,6 @@ msgstr "검색 · 커밋을 클릭해 펼치기 · 파일의 히스토리 버튼
 #: src/i18n/messages/panel.ts
 msgid "timeline.search.allAuthors"
 msgstr "모든 작성자에서 검색"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "timeline.search.allHistory"
-msgstr "전체 히스토리에서 검색"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts

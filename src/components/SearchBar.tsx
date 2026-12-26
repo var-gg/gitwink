@@ -18,6 +18,8 @@ interface Props {
   value: string;
   /** filtered result count, or null while loading / no query */
   count: number | null;
+  /** Results are provisional until every relevant repository is checked. */
+  partial?: boolean;
   /** bumped to re-focus the input (pressing `/` while the bar is open) */
   focusNonce: number;
   /** Explicit query scope, including every inherited filter dimension. */
@@ -45,6 +47,7 @@ interface Props {
 export function SearchBar({
   value,
   count,
+  partial,
   focusNonce,
   scopeLabel,
   scopeVisible = true,
@@ -140,7 +143,7 @@ export function SearchBar({
         <span className="search-bar-count" aria-live="polite">
           {count == null
             ? "…"
-            : translate(i18n, filterMessages.searchMatchCount, { count })}
+            : translate(i18n, partial ? filterMessages.partialCount : filterMessages.searchMatchCount, { count })}
         </span>
       )}
       <span

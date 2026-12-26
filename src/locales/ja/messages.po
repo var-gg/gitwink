@@ -1006,6 +1006,11 @@ msgid "panel.chrome.forwardTitle"
 msgstr "進む（Alt+→）"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/filters.ts
+msgid "filters.search.partialCount"
+msgstr "確認済み {count} 件"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.context.full"
 msgstr "全体"
@@ -1662,6 +1667,11 @@ msgid "filters.authors.sortRecent"
 msgstr "最近"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.recentOnly"
+msgstr "最近の履歴が対象 · 全履歴未確認のリポジトリ {count} 件"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "更新"
@@ -1685,6 +1695,11 @@ msgstr "リモート追跡 ref はローカルから読み取ります—IDE や
 #: src/i18n/messages/panel.ts
 msgid "timeline.remoteTips"
 msgstr "このコミットのリモート追跡 ref（読み取り専用、最後の Git fetch 時点）。ほか {count} 件。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "timeline.search.allHistory"
+msgstr "期間の指定を解除"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1765,11 +1780,6 @@ msgstr "以前のパネルサイズに戻す"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.restoring"
 msgstr "復元中…"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.search.recentOnly"
-msgstr "最近の履歴が対象 · 全履歴未確認のリポジトリ {count} 件"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1865,11 +1875,6 @@ msgstr "検索 · コミットをクリックして展開 · ファイルの履�
 #: src/i18n/messages/panel.ts
 msgid "timeline.search.allAuthors"
 msgstr "すべての作成者を検索"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "timeline.search.allHistory"
-msgstr "全履歴を検索"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
