@@ -67,6 +67,7 @@ fn receipt(db: &Connection, dir: &Path, rows: usize) -> Receipt {
             .unwrap(),
         refs: git::repo_refs_fingerprint(dir, None).unwrap(),
         since: NOW - DAY * 7,
+        destructive_generation: cache::last_destructive_generation(db).unwrap(),
         limited: false,
         rows,
     }
@@ -98,6 +99,67 @@ fn widening_and_narrowing_reuses_only_a_matching_window_and_ref_set() {
     assert_eq!(fill(&mut db, &windows, 7).inserted, 1);
     assert_eq!(count(&db, 7, "tidepool"), 1);
     assert_eq!(count(&db, 30, "tidepool"), 2);
+}
+
+#[test]
+fn equal_size_rewrite_and_rewind_cannot_reuse_a_window_with_different_commits() {
+    let mut db = cache::migrated_test_db();
+    let dir = TempDir::new().unwrap();
+    let repo = register(&mut db, dir.path());
+    let path = dir.path().to_string_lossy();
+    commit(&repo, NOW - DAY, "base");
+    let base = repo.head().unwrap().target().unwrap();
+    commit(&repo, NOW, "original");
+    let original = repo.head().unwrap().target().unwrap();
+    let windows = SearchWindows::default();
+    assert_eq!(fill(&mut db, &windows, 7).inserted, 2);
+    let move_to = |oid| {
+        repo.head().unwrap().set_target(oid, "test rewind").unwrap();
+    };
+    move_to(base);
+    commit(&repo, NOW, "alternate");
+    let live = git::recent_commits_scan(dir.path(), 100, NOW - DAY * 7).unwrap();
+    cache::upsert_commits(&mut db, &live.rows).unwrap();
+    let rewritten =
+        cache::reconcile_repo_commits(&mut db, &path, &live.rows, NOW - DAY * 7, false).unwrap();
+    assert_eq!(rewritten.deleted, 1);
+    assert_eq!(count(&db, 7, "original"), 0);
+    move_to(original);
+    let restored = fill(&mut db, &windows, 7);
+    assert_eq!(count(&db, 7, "original"), 1);
+    // The window may add missing commits, but must not certify surplus rows
+    // as authoritative or take over the rolling writer's job of removing them.
+    assert_eq!((restored.scanned_repos, restored.limited_repos), (1, 1));
+    let live = git::recent_commits_scan(dir.path(), 100, NOW - DAY * 7).unwrap();
+    cache::reconcile_repo_commits(&mut db, &path, &live.rows, NOW - DAY * 7, false).unwrap();
+    assert_eq!(count(&db, 7, "alternate"), 0);
+    assert_eq!(fill(&mut db, &windows, 7).limited_repos, 0);
+    assert_eq!(fill(&mut db, &windows, 7).scanned_repos, 0);
+}
+
+#[test]
+fn a_staged_hash_and_a_visible_ghost_are_not_coverage() {
+    let mut db = cache::migrated_test_db();
+    let dir = TempDir::new().unwrap();
+    let repo = register(&mut db, dir.path());
+    let path = dir.path().to_string_lossy();
+    commit(&repo, NOW, "ghost");
+    let recent = git::recent_commits_scan(dir.path(), 100, NOW - DAY * 7).unwrap();
+    cache::upsert_commits(&mut db, &recent.rows).unwrap();
+    let old = repo.head().unwrap().peel_to_commit().unwrap();
+    old.amend(Some("HEAD"), None, None, None, Some("actual"), None)
+        .unwrap();
+    let roots = history_git::snapshot_roots(dir.path()).unwrap();
+    let lease = history_store::begin_scan(&mut db, &path, roots.clone()).unwrap();
+    history_git::walk_history(dir.path(), &roots, 32, &CancellationToken::new(), |batch| {
+        history_store::upsert_batch(&mut db, &lease, batch)?;
+        Ok(())
+    })
+    .unwrap();
+    let result = fill(&mut db, &SearchWindows::default(), 7);
+    assert_eq!((result.limited_repos, result.unavailable_repos), (1, 0));
+    assert_eq!(count(&db, 7, "ghost"), 1);
+    assert_eq!(count(&db, 7, "actual"), 0);
 }
 
 #[test]

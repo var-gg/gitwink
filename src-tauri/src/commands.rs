@@ -310,6 +310,10 @@ fn scan_and_cache_recent_commits(
         })
         .collect::<HashSet<_>>();
     all.retain(|commit| valid_paths.contains(&commit.repo_path));
+    // Capture before insertion. A deletion racing this batch can only
+    // invalidate the resulting hints, never certify a different graph.
+    let destructive_generation =
+        cache::last_destructive_generation(&conn).map_err(|e| e.to_string())?;
     let _ = cache::upsert_commits(&mut conn, &all).map_err(|e| e.to_string())?;
     drop(_lifecycle);
     drop(guarded_epochs);
@@ -328,6 +332,7 @@ fn scan_and_cache_recent_commits(
                         refs,
                         since: cutoff,
                         rows,
+                        destructive_generation,
                         limited,
                     })
             });

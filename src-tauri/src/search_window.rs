@@ -34,6 +34,8 @@ pub(crate) struct Receipt {
     pub(crate) refs: String,
     pub(crate) since: i64,
     pub(crate) rows: usize,
+    // A rewrite can replace the same number of rows and then rewind its refs.
+    pub(crate) destructive_generation: i64,
     pub(crate) limited: bool,
 }
 
@@ -95,7 +97,10 @@ impl SearchWindows {
         if let Ok(mut receipts) = self.receipts.lock() {
             let key = receipt.fence.canonical_path().to_owned();
             if receipts.get(&key).is_some_and(|old| {
-                old.fence == receipt.fence && old.refs == receipt.refs && old.since < receipt.since
+                old.fence == receipt.fence
+                    && old.refs == receipt.refs
+                    && old.destructive_generation == receipt.destructive_generation
+                    && old.since < receipt.since
             }) {
                 return;
             }
@@ -145,6 +150,7 @@ impl SearchWindows {
         let epoch = watcher.map(|w| [(path.to_owned(), w.event_epoch(repo))]);
         let refs = git::repo_refs_fingerprint(repo, None)?;
         let shallow = git::repo_is_shallow(repo)?;
+        let destructive_generation = cache::last_destructive_generation(conn)?;
         if let Some(coverage) = history_store::coverage(conn, path)? {
             if coverage.published_epoch > 0 {
                 // Only the full-history worker may change published membership.
@@ -162,7 +168,9 @@ impl SearchWindows {
             if old.fence == fence
                 && old.refs == refs
                 && old.since <= since
-                && cache::visible_window_count(conn, path, old.since)? == old.rows
+                && old.destructive_generation == destructive_generation
+                && cache::window_is_visible(conn, path, old.since, old.rows)?
+                && cache::last_destructive_generation(conn)? == destructive_generation
             {
                 return Ok(old.limited || shallow);
             }
@@ -225,7 +233,9 @@ impl SearchWindows {
         );
         // Staged records, a concurrent rewrite, or surplus legacy cache rows
         // cannot prove a miss. Leave reconciliation to the authoritative writer.
-        if cache::visible_window_count(conn, path, since)? != stats.commits {
+        if !cache::window_is_visible(conn, path, since, stats.commits)?
+            || cache::last_destructive_generation(conn)? != destructive_generation
+        {
             return Ok(true);
         }
         self.remember(Receipt {
@@ -233,6 +243,7 @@ impl SearchWindows {
             refs,
             since,
             rows: stats.commits,
+            destructive_generation,
             limited,
         });
         Ok(limited || shallow)

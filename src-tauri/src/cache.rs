@@ -729,6 +729,14 @@ pub fn ensure_timeline_snapshot_valid(conn: &Connection, filters: &TimelineFilte
     let Some(view_generation) = filters.view_generation else {
         return Ok(());
     };
+    let destructive = last_destructive_generation(conn)?;
+    if destructive > view_generation {
+        anyhow::bail!("timeline snapshot invalidated by destructive generation {destructive}");
+    }
+    Ok(())
+}
+
+pub(crate) fn last_destructive_generation(conn: &Connection) -> Result<i64> {
     let destructive: Option<String> = conn
         .query_row(
             "SELECT value FROM meta WHERE key = ?1",
@@ -736,14 +744,11 @@ pub fn ensure_timeline_snapshot_valid(conn: &Connection, filters: &TimelineFilte
             |row| row.get(0),
         )
         .optional()?;
-    let destructive = destructive
+    Ok(destructive
         .as_deref()
-        .and_then(|value| value.parse::<i64>().ok())
-        .unwrap_or(0);
-    if destructive > view_generation {
-        anyhow::bail!("timeline snapshot invalidated by destructive generation {destructive}");
-    }
-    Ok(())
+        .map(str::parse)
+        .transpose()?
+        .unwrap_or(0))
 }
 
 // ----- commits -----
@@ -951,8 +956,18 @@ pub fn reconcile_repo_commits(
     // Taking the write lock up front keeps the 5s queueing behaviour.
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let cached: Vec<String> = {
-        let mut stmt =
-            tx.prepare("SELECT hash FROM commits WHERE repo_path = ?1 AND timestamp >= ?2")?;
+        // A DELETE also cascades to history_membership. Only the full-history
+        // writer can replace its published graph or retire a staging epoch.
+        // Freeze the rolling fallback during the first scan, too. Check under
+        // the write lock so a scan cannot begin between this and the deletes.
+        let mut stmt = tx.prepare(
+            "SELECT hash FROM commits
+             WHERE repo_path = ?1 AND timestamp >= ?2 AND history_scan_epoch = 0
+               AND NOT EXISTS (
+                   SELECT 1 FROM history_coverage WHERE repo_path = ?1
+                     AND (published_epoch > 0 OR state = 'indexing')
+               )",
+        )?;
         let rows = stmt
             .query_map(params![repo_path, floor], |r| r.get::<_, String>(0))?
             .collect::<Result<Vec<_>, _>>()?;
@@ -1451,15 +1466,22 @@ pub fn count_commits(conn: &Connection, filters: &TimelineFilters) -> Result<i64
     Ok(n)
 }
 
-/// Verify a search-window receipt against the same rows a scoped timeline
-/// can read. Private staging rows must never count towards coverage.
-pub(crate) fn visible_window_count(conn: &Connection, path: &str, since: i64) -> Result<usize> {
+/// Require *all* rows to be visible. A private staged hash and an unrelated
+/// visible ghost can otherwise masquerade as the expected number of commits.
+pub(crate) fn window_is_visible(
+    conn: &Connection,
+    path: &str,
+    since: i64,
+    expected: usize,
+) -> Result<bool> {
     let sql = format!(
-        "SELECT COUNT(*) FROM commits WHERE repo_path = ?1
-         AND repo_id = (SELECT rowid FROM repos WHERE path = ?1)
-         AND sort_ts <= ?2 {PUBLISHED_HISTORY_VISIBILITY} {EXCLUDED_REPO_VISIBILITY}"
+        "SELECT COUNT(*) = ?3 AND COUNT(*) FILTER (
+             WHERE repo_id = (SELECT rowid FROM repos WHERE path = ?1)
+             {PUBLISHED_HISTORY_VISIBILITY} {EXCLUDED_REPO_VISIBILITY}
+         ) = ?3
+         FROM commits WHERE repo_path = ?1 AND sort_ts <= ?2"
     );
-    Ok(conn.query_row(&sql, params![path, -since], |row| row.get(0))?)
+    Ok(conn.query_row(&sql, params![path, -since, expected], |row| row.get(0))?)
 }
 
 /// Count of commits strictly newer than `cursor` under `filters` — i.e. the

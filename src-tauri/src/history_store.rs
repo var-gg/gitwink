@@ -1342,12 +1342,63 @@ mod tests {
     }
 
     #[test]
+    fn rolling_reconciliation_cannot_tear_down_a_publication_or_staged_history() {
+        let mut conn = test_support::v5_connection();
+        activate_repo(&conn);
+        let roots = snapshot("refs/heads/main", "tip-b", "fp-b");
+        let first = begin_scan(&mut conn, "/repo", roots.clone()).unwrap();
+        let a = commit("base111", "base");
+        let b = commit("tip2222", "old tip");
+        upsert_batch(&mut conn, &first, &[a.clone(), b]).unwrap();
+        finalize_scan(
+            &mut conn,
+            &first,
+            &roots,
+            WalkCompletion::Exhausted(WalkStats {
+                commits: 2,
+                batches: 1,
+                max_batch_len: 2,
+            }),
+            None,
+        )
+        .unwrap();
+        drain_pending_cleanup(&conn, "/repo").unwrap();
+        let next = snapshot("refs/heads/main", "tip-c", "fp-c");
+        let second = begin_scan(&mut conn, "/repo", next).unwrap();
+        upsert_batch(
+            &mut conn,
+            &second,
+            &[a.clone(), commit("tip3333", "new tip")],
+        )
+        .unwrap();
+        let result =
+            cache::reconcile_repo_commits(&mut conn, "/repo", &[a.summary], 0, false).unwrap();
+        assert_eq!((result.deleted, result.generation), (0, 0));
+        assert_eq!(
+            published_hashes(&conn, "/repo", second.scan_epoch).unwrap(),
+            ["base111", "tip3333"]
+        );
+        assert!(cancel_scan(&conn, &second).unwrap());
+        drain_pending_cleanup(&conn, "/repo").unwrap();
+        assert_eq!(visible_timeline_hashes(&conn), ["base111", "tip2222"]);
+    }
+
+    #[test]
     fn cancellation_keeps_published_snapshot_and_never_sweeps() {
         let mut conn = test_support::v5_connection();
         insert_baseline(&conn, "old1111");
         let target = snapshot("refs/heads/main", "new-tip", "fp-new");
         let lease = begin_scan(&mut conn, "/repo", target).unwrap();
         upsert_batch(&mut conn, &lease, &[commit("new1111", "staged")]).unwrap();
+        // Even an initial scan owns its staging rows and the prior rolling
+        // snapshot it must be able to fall back to on cancellation.
+        let live = [commit("another", "newer rolling tip").summary];
+        assert_eq!(
+            cache::reconcile_repo_commits(&mut conn, "/repo", &live, 0, false)
+                .unwrap()
+                .deleted,
+            0
+        );
         assert_eq!(
             published_hashes(&conn, "/repo", 0).unwrap(),
             vec!["old1111"]
