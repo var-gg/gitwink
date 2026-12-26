@@ -436,11 +436,6 @@ msgid "review.binary"
 msgstr "바이너리 또는 서브모듈 변경입니다. 상태와 크기를 표시하며, AI 문맥에서는 내용을 생략합니다."
 
 #. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.empty.browseFolder"
-msgstr "폴더 찾아보기…"
-
-#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.appearance.fontPlaceholder"
 msgstr "기본 고정폭 글꼴"
@@ -554,6 +549,11 @@ msgstr "Git 저장소 폴더나 그 안의 폴더를 선택하세요."
 #: src/i18n/messages/onboarding.ts
 msgid "onboarding.choose"
 msgstr "검토할 저장소 선택"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.empty.browseFolder"
+msgstr "폴더 선택"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -1169,11 +1169,6 @@ msgstr "gitwink"
 #: src/i18n/messages/diff.ts
 msgid "diff.binaryUnsupported"
 msgstr "gitwink는 아직 이미지가 아닌 바이너리의 diff를 표시하지 않습니다."
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.notices.autoFetchDisclosure"
-msgstr "이제 저장소를 볼 때 gitwink가 origin에서 변경 사항을 가져와 팀원이 푸시한 커밋을 표시합니다. 원격 추적 미러만 갱신하며 저장소를 병합하거나 푸시하거나 변경하지 않습니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -1977,6 +1972,11 @@ msgid "onboarding.tray"
 msgstr "트레이 아이콘으로 다시 열 수 있어요."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.compactFetch"
+msgstr "저장소 하나를 다시 열면 origin에서 자동으로 가져옵니다."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.replacing"
 msgstr "교체 중…"
@@ -2696,6 +2696,11 @@ msgstr "무엇을 검토할까요?"
 #: src/i18n/messages/settings.ts
 msgid "settings.autoFetch.hint"
 msgstr "저장소 하나를 볼 때 패널이 열리면 gitwink가 조용히 git fetch origin을 실행해 팀원이 새로 푸시한 커밋을 표시합니다. 원격 추적 미러만 갱신하며 로컬 브랜치, 태그, 작업 트리는 절대 바꾸지 않습니다. 패널을 막지 않고, 인증이나 네트워크를 사용할 수 없으면 조용히 넘어가며, 최근에 가져온 저장소는 건너뜁니다. 모든 저장소 화면에서는 가져오지 않습니다. gitwink는 사용자의 작업을 병합하거나 푸시하거나 다시 쓰지 않습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.notices.autoFetchDisclosure"
+msgstr "저장소 하나를 선택한 상태로 패널을 다시 열면 origin에서 새 커밋을 가져옵니다. 원격 추적 브랜치만 갱신하며 병합하거나 푸시하지 않습니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts

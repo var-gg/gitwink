@@ -64,11 +64,40 @@
 
 .empty-drop-actions, .panel-footer-actions { flex-wrap: wrap; }
 .panel-footer-hint-error:has(button) { display: block; overflow: visible; }
-.panel-intro + .empty-drop { margin-top: .6em; }
-.panel-intro + .empty-drop .empty-drop-status { font-size: calc(11px * var(--ui-scale, 1)); }
-@media (max-height: 500px) {
-  .panel-intro + .empty-drop { margin: .5em .9em .85em; padding: .65em; }
-  .panel-intro + .empty-drop .empty-drop-icon { display: none; }
-  .panel-intro + .empty-drop .empty-drop-actions { margin-top: .25em; }
-  .panel-intro + .empty-drop .empty-drop-status { margin-top: .15em; }
+.panel-intro + .empty-drop {
+  --intro-accent: #2159aa;
+  margin-top: .6em;
+  font-size: calc(12px * var(--ui-scale, 1));
+  color: inherit;
+}
+.empty-drop-icon { color: var(--intro-accent, #3267ad); display: flex; }
+.empty-drop .empty-drop-btn {
+  border-color: transparent;
+  background: #225fae;
+  color: #fff;
+  font-size: inherit;
+  opacity: 1;
+}
+.empty-drop .empty-drop-btn:hover { background: #174b8d; }
+.empty-drop .empty-drop-paste-btn { font-size: inherit; opacity: 1; }
+.panel-intro + .empty-drop .empty-drop-title { font-size: 1.14em; }
+.panel-intro + .empty-drop :is(.empty-drop-sub, .empty-drop-error, .empty-drop-status) {
+  font-size: .94em;
+  opacity: .86;
+  font-style: normal;
+}
+@media (prefers-color-scheme: dark) {
+  .empty-drop .empty-drop-icon { color: #8ec2ff; }
+}
+@media (max-height: 560px) {
+  .panel-intro { margin: .35em .65em; padding: .25em .6em; line-height: 1.32; }
+  .intro-hint { gap: .3em; }
+  .intro-review { padding-top: .35em; margin-top: .2em; }
+  .intro-caption { flex-basis: 7em; }
+  .panel-intro + .empty-drop { margin: .25em .65em .7em; padding: .45em; gap: .42em; }
+  .panel-intro + .empty-drop :is(.empty-drop-icon, .empty-drop-sub, .empty-drop-paste-btn kbd) { display: none; }
+  .panel-intro + .empty-drop:has(.empty-drop-status, .empty-drop-error) .empty-drop-title { display: none; }
+  .panel-intro + .empty-drop .empty-drop-actions { margin: 0; }
+  .panel-intro + .empty-drop .empty-drop-status { margin: 0; order: -1; }
+  .panel-intro + .empty-drop .empty-drop-error { padding: .25em; margin: 0; max-width: 100%; }
 }

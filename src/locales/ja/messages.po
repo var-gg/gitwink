@@ -436,11 +436,6 @@ msgid "review.binary"
 msgstr "バイナリまたはサブモジュールの変更です。状態とサイズを表示し、AI用コピーでは内容を省略します。"
 
 #. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.empty.browseFolder"
-msgstr "フォルダーを選択…"
-
-#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.appearance.fontPlaceholder"
 msgstr "内蔵の等幅フォント"
@@ -554,6 +549,11 @@ msgstr "Git 作業ツリー内のフォルダを選択してください。"
 #: src/i18n/messages/onboarding.ts
 msgid "onboarding.choose"
 msgstr "レビューするリポジトリを選択"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.empty.browseFolder"
+msgstr "フォルダ選択"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -1169,11 +1169,6 @@ msgstr "gitwink"
 #: src/i18n/messages/diff.ts
 msgid "diff.binaryUnsupported"
 msgstr "gitwink は画像以外のバイナリ差分をまだ表示できません。"
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.notices.autoFetchDisclosure"
-msgstr "リポジトリを表示すると gitwink が origin から変更を取得し、チームメンバーがプッシュしたコミットを表示するようになりました。更新するのはリモート追跡ミラーだけで、リポジトリのマージ、プッシュ、変更は行いません。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -1977,6 +1972,11 @@ msgid "onboarding.tray"
 msgstr "トレイアイコンで再表示できます。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.compactFetch"
+msgstr "単一リポジトリの再表示時に origin から自動取得します。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.replacing"
 msgstr "置き換え中…"
@@ -2696,6 +2696,11 @@ msgstr "何をレビューしますか？"
 #: src/i18n/messages/settings.ts
 msgid "settings.autoFetch.hint"
 msgstr "1つのリポジトリを表示しているとき、パネルを開くと gitwink が静かに git fetch origin を実行し、チームメンバーが新しくプッシュしたコミットを表示します。更新するのはリモート追跡ミラーだけで、ローカルブランチ、タグ、作業ツリーは変更しません。パネルをブロックせず、認証やネットワークが利用できない場合は何も表示せずに終了し、最近フェッチしたリポジトリはスキップします。全リポジトリ表示ではフェッチしません。gitwink が作業をマージ、プッシュ、書き換えることはありません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.notices.autoFetchDisclosure"
+msgstr "1つのリポジトリを選んでパネルを再表示すると、origin から自動で取得します。リモート追跡ブランチのみを更新し、マージやプッシュは行いません。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts

@@ -74,7 +74,12 @@ export function EmptyDropPanel({
   return (
     <div className="empty-drop">
       <div className="empty-drop-icon" aria-hidden="true">
-        📂
+        <svg viewBox="0 0 48 40" width="46" height="40" fill="none" stroke="currentColor"
+          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 31V9a4 4 0 0 1 4-4h11l5 5h15a4 4 0 0 1 4 4v3" />
+          <path d="M3 31a4 4 0 0 0 4 4h30a4 4 0 0 0 4-3l4-15H10a3 3 0 0 0-3 2Z" />
+          <path d="M25 22v8m-4-4h8" />
+        </svg>
       </div>
       <div className="empty-drop-title">{i18n._(m.dropTitle)}</div>
       <div className="empty-drop-sub">{i18n._(m.pastePath)}</div>

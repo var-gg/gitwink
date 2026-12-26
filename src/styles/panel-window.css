@@ -158,6 +158,22 @@
   align-self: flex-end;
 }
 
+.autofetch-short { display: none; }
+@media (max-height: 560px) {
+  .panel .autofetch-notice {
+    flex-direction: row;
+    align-items: center;
+    gap: .55em;
+    padding: .35em .7em;
+    line-height: 1.35;
+  }
+  .panel .autofetch-notice-actions { align-self: center; flex-direction: column; gap: .18em; }
+  .autofetch-full { display: none; }
+  .autofetch-short { display: inline; }
+  /* An empty catalog has no date, author or repository choices yet. */
+  .panel:has(.panel-intro + .empty-drop) .panel-filter-row { display: none; }
+}
+
 .panel-viewport-compact .panel-chrome-row,
 .panel-viewport-compact .panel-filter-row {
   padding-right: calc(5px * var(--ui-scale, 1));

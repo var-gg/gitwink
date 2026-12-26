@@ -12,4 +12,5 @@ export const onboardingMessages = {
   excluded: msg({ id: "onboarding.excluded", message: "This repository is excluded. Restore it in Settings to add it again." }),
   openSettings: msg({ id: "onboarding.openSettings", message: "Open settings" }),
   pickerFailed: msg({ id: "onboarding.pickerFailed", message: "Couldn’t open the folder picker. Paste the path instead." }),
+  compactFetch: msg({ id: "onboarding.compactFetch", message: "Reopening one repository fetches from origin automatically." }),
 } as const;

@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react";
 
 import { panelMessages as m } from "../../i18n/messages/panel";
+import { onboardingMessages } from "../../i18n/messages/onboarding";
 import { translate } from "../../i18n/translate";
 import type { HistoryIndexStatus } from "../../types";
 import type { useSearchWindow } from "../../hooks/useSearchWindow";
@@ -106,8 +107,9 @@ export function PanelNotices({
 
       {showAutoFetchNotice && (
         <div className="autofetch-notice" role="status">
-          <span className="autofetch-notice-text">
-            {i18n._(m.autoFetchDisclosure)}
+          <span className="autofetch-notice-text" title={i18n._(m.autoFetchDisclosure)}>
+            <span className="autofetch-full">{i18n._(m.autoFetchDisclosure)}</span>
+            <span className="autofetch-short">{i18n._(onboardingMessages.compactFetch)}</span>
           </span>
           <span className="autofetch-notice-actions">
             <button

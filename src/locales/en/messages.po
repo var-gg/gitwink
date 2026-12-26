@@ -436,11 +436,6 @@ msgid "review.binary"
 msgstr "Binary or submodule change. This review includes its status and size; content is omitted from AI context."
 
 #. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.empty.browseFolder"
-msgstr "Browse for a folder…"
-
-#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.appearance.fontPlaceholder"
 msgstr "Built-in monospace"
@@ -554,6 +549,11 @@ msgstr "Choose a folder inside a Git working tree."
 #: src/i18n/messages/onboarding.ts
 msgid "onboarding.choose"
 msgstr "Choose a repository to review"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.empty.browseFolder"
+msgstr "Choose folder"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -1169,11 +1169,6 @@ msgstr "gitwink"
 #: src/i18n/messages/diff.ts
 msgid "diff.binaryUnsupported"
 msgstr "gitwink doesn't render diffs for non-image binaries yet."
-
-#. js-lingui-explicit-id
-#: src/i18n/messages/panel.ts
-msgid "panel.notices.autoFetchDisclosure"
-msgstr "gitwink now fetches the open repository from origin when you view it, so a teammate's pushed commits appear. It updates only the remote-tracking mirror—it never merges, pushes, or changes your repository."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -1977,6 +1972,11 @@ msgid "onboarding.tray"
 msgstr "Reopen from the tray icon."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.compactFetch"
+msgstr "Reopening one repository fetches from origin automatically."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.replacing"
 msgstr "Replacing…"
@@ -2696,6 +2696,11 @@ msgstr "What would you like to review?"
 #: src/i18n/messages/settings.ts
 msgid "settings.autoFetch.hint"
 msgstr "When viewing one repository, gitwink quietly runs git fetch origin as the panel opens so a teammate's newly pushed commit appears. It only updates the remote-tracking mirror—never local branches, tags, or the working tree. It never blocks the panel, stays silent when authentication or the network is unavailable, and skips recently fetched repositories. The all-repositories view never fetches. gitwink never merges, pushes, or rewrites your work."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.notices.autoFetchDisclosure"
+msgstr "When you reopen the panel with one repository selected, gitwink fetches from origin. It updates remote-tracking branches without merging or pushing."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts

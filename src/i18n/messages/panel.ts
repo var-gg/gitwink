@@ -157,7 +157,7 @@ export const panelMessages = {
   autoFetchDisclosure: msg({
     id: "panel.notices.autoFetchDisclosure",
     message:
-      "gitwink now fetches the open repository from origin when you view it, so a teammate's pushed commits appear. It updates only the remote-tracking mirror—it never merges, pushes, or changes your repository.",
+      "When you reopen the panel with one repository selected, gitwink fetches from origin. It updates remote-tracking branches without merging or pushing.",
   }),
   controlOpened: msg({
     id: "panel.control.opened",
@@ -187,7 +187,7 @@ export const panelMessages = {
   }),
   browseFolder: msg({
     id: "panel.empty.browseFolder",
-    message: "Browse for a folder…",
+    message: "Choose folder",
   }),
   scanningRepos: msg({
     id: "panel.empty.scanningRepos",
