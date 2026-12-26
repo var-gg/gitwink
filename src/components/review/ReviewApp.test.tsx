@@ -149,6 +149,11 @@ it("offers the earlier changes and only resets a different baseline after a sepa
   expect(container.querySelector(".review-primary")).toBeNull();
   expect(container.querySelectorAll(".review-baseline button")).toHaveLength(2);
   await click(".review-baseline button:last-child");
+  expect(document.activeElement).toBe(find(".review-baseline button:first-of-type"));
+  await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+  expect(document.activeElement).toBe(find(".review-baseline button:last-child"));
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+  await click(".review-baseline button:last-child");
   expect(ipc.markReviewed).not.toHaveBeenCalled();
   await click(".review-baseline button:first-of-type");
   expect(ipc.markReviewed).not.toHaveBeenCalled();
@@ -167,6 +172,9 @@ it("requires a separate confirmation to bind a replaced clone at the same HEAD",
   expect(find(".review-baseline").textContent).toContain("different repository");
   await click(".review-baseline button");
   expect(find(".review-baseline").textContent).toContain("Use C as the baseline");
+  await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+  expect(find(".review-baseline").textContent).toContain("different repository");
+  await click(".review-baseline button");
   expect(ipc.markReviewed).not.toHaveBeenCalled();
   await click(".review-baseline button:last-child");
   expect(ipc.markReviewed).toHaveBeenCalledExactlyOnceWith("snapshot", "C");

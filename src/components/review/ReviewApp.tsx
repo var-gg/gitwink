@@ -11,7 +11,7 @@ import { buildReviewContext, planReviewCopy } from "../../lib/review/context";
 import { initialReviewSelection, reviewScope } from "../../lib/review/selection";
 import { ReviewFiles } from "./ReviewFiles";
 import { ReviewPatch } from "./ReviewPatch";
-import { ComparisonLabel, isReviewStart, ReviewStart } from "./ReviewStart";
+import { ComparisonLabel, isReviewStart, ReviewStart, useReviewConfirmation } from "./ReviewStart";
 import { ReviewEmpty } from "./ReviewEmpty";
 import "./review.css";
 import "../diffFeedback.css";
@@ -30,6 +30,7 @@ export function ReviewApp() {
   const [head, setHead] = useState("HEAD");
   const generation = useRef(0);
   const [resetId, setResetId] = useState<string | null>(null);
+  const reset = useReviewConfirmation(resetId != null && resetId === snapshot?.id, busy, () => setResetId(null));
   const dirty = request?.kind === "range" && (base !== request.base || head !== request.head);
   const invalid = request?.kind === "range" && (!base.trim() || !head.trim());
   const rangeDraft = request?.kind === "range" && !request.base;
@@ -234,14 +235,14 @@ export function ReviewApp() {
             : translate(i18n, m.confirmMove, {
             from: snapshot.baseline.head.slice(0, 10), to: snapshot.head.slice(0, 10),
           })}</span>
-          <button disabled={busy} onClick={() => setResetId(null)}>{i18n._(m.cancel)}</button>
+          <button ref={reset.cancel} disabled={busy} onClick={() => setResetId(null)}>{i18n._(m.cancel)}</button>
           <button disabled={busy} onClick={() => void mark(snapshot.baseline!.head)}>{i18n._(reconnect ? m.connect : m.replaceBaseline)}</button>
         </> : <>
           <span>{i18n._(reconnect ? m.newClone : snapshot.baselineStatus === "ready" ? m.differentBase : m.diverged)}</span>
           {snapshot.baselineStatus === "ready" && <button disabled={busy} onClick={() => {
             setNotice(null); setRequest({ kind: "sinceReviewed", repoPath: snapshot.repoPath });
           }}>{i18n._(m.includeEarlier)}</button>}
-          <button disabled={busy} onClick={() => setResetId(snapshot.id)}>{i18n._(reconnect ? m.reconnect : m.moveBaseline)}</button>
+          <button ref={reset.trigger} disabled={busy} onClick={() => setResetId(snapshot.id)}>{i18n._(reconnect ? m.reconnect : m.moveBaseline)}</button>
         </>}
       </div>}
     {notice && <div className="review-notice" role="status">{notice}</div>}

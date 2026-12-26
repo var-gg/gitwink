@@ -20,6 +20,30 @@ function ChoiceIcon({ kind }: { kind: Choice }) {
   </svg>;
 }
 
+// Every baseline write with an extra confirmation uses the same safe
+// default focus, cancellation and return-to-origin behavior.
+export function useReviewConfirmation(open: boolean, busy: boolean, onCancel: () => void) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const latest = useRef(onCancel);
+  latest.current = onCancel;
+  useEffect(() => {
+    if (!open || busy) return;
+    cancel.current?.focus();
+    function escape(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.isComposing) return;
+      e.preventDefault();
+      latest.current();
+    }
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      trigger.current?.focus();
+    };
+  }, [open, busy]);
+  return { trigger, cancel };
+}
+
 export function ReviewStart({ snapshot: s, busy, onChoose, onStart }: {
   snapshot: ReviewSnapshot;
   busy: boolean;
@@ -28,20 +52,7 @@ export function ReviewStart({ snapshot: s, busy, onChoose, onStart }: {
 }) {
   const { i18n } = useLingui();
   const [confirming, setConfirming] = useState(false);
-  const start = useRef<HTMLButtonElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!confirming) return;
-    cancel.current?.focus();
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape" && !busy) {
-        e.preventDefault();
-        setConfirming(false);
-      }
-    }
-    window.addEventListener("keydown", escape);
-    return () => { window.removeEventListener("keydown", escape); start.current?.focus(); };
-  }, [confirming, busy]);
+  const { trigger: start, cancel } = useReviewConfirmation(confirming, busy, () => setConfirming(false));
 
   const unborn = s.baselineStatus === "unborn";
   const detached = s.baselineStatus === "detached";
