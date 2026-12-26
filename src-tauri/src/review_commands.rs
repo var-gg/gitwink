@@ -75,7 +75,7 @@ pub async fn review_snapshot(
         (|| -> Result<_> {
             check_active(&app, request.repo_path())?;
             let repo = git2::Repository::open(Path::new(request.repo_path()))?;
-            let branch = review_git::branch(&repo);
+            let branch = review_git::checkout(&repo)?.branch;
             let baseline = review_store::load(&store(&app)?, request.repo_path(), &branch)?;
             let snapshot = review_git::snapshot(&request, baseline)?;
             if snapshot.branch != branch {

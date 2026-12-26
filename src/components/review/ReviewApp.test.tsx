@@ -191,3 +191,80 @@ it("loads one untracked path on explicit access and keeps over-budget files out 
   expect(ipc.prepareUntracked).toHaveBeenCalledTimes(2);
   expect(find<HTMLInputElement>('input[aria-label="local.txt"]').checked).toBe(false);
 });
+
+const first: ipc.ReviewSnapshot = {
+  ...range, mode: "sinceReviewed", id: "first", branch: "refs/heads/main", base: null,
+  files: [], baselineStatus: "missing", baseline: null,
+};
+const since: ipc.ReviewRequest = { kind: "sinceReviewed", repoPath: "/repo" };
+
+it("shows real choices without empty diff tools and starts only after explicit confirmation", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue(first);
+  await open(since);
+  expect(container.querySelector(".review-files")).toBeNull();
+  expect(container.textContent).not.toContain("Copy as AI context");
+  await click(".review-start");
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+  expect(find(".review-confirm").textContent).toContain("main");
+  expect(find(".review-confirm").textContent).toContain("/repo");
+  await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+  expect(container.querySelector(".review-confirm")).toBeNull();
+  await click(".review-start");
+  await click(".review-confirm button:last-child");
+  expect(ipc.markReviewed).toHaveBeenCalledExactlyOnceWith("first", null);
+});
+
+it("pins the root and merge preview, returns without saving and waits for an explicit range", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue(first)
+    .mockResolvedValueOnce(first)
+    .mockResolvedValueOnce({ ...range, mode: "latest", base: null, parentCount: 0, canMarkReviewed: false });
+  await open(since);
+  await click(".review-choice-latest");
+  expect(ipc.reviewSnapshot).toHaveBeenLastCalledWith({ kind: "latest", repoPath: "/repo", head: "C" });
+  expect(find(".review-interval").textContent).toContain("Empty tree");
+  await click(copy);
+  expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Base: empty tree"));
+  await click(".review-tabs button");
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValueOnce({ ...range, mode: "latest", parentCount: 2, canMarkReviewed: false });
+  await click(".review-choice-latest");
+  expect(find(".review-interval").textContent).toContain("First parent");
+  await click(".review-tabs button");
+  await click(".review-choice-range");
+  expect(ipc.reviewSnapshot).toHaveBeenCalledTimes(5);
+  expect(find<HTMLInputElement>(".review-range input").value).toBe("");
+  await type(".review-range input", "A");
+  await click(".review-range button");
+  expect(ipc.reviewSnapshot).toHaveBeenLastCalledWith({ kind: "range", repoPath: "/repo", base: "A", head: "C" });
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+});
+
+it("keeps an unborn checkout useful and never starts a detached review", async () => {
+  vi.mocked(ipc.reviewSnapshot)
+    .mockResolvedValueOnce({ ...first, baselineStatus: "unborn", head: null, liveHead: null, canMarkReviewed: false })
+    .mockResolvedValueOnce({ ...worktree, files: [] })
+    .mockResolvedValueOnce({ ...first, baselineStatus: "detached", canMarkReviewed: false });
+  await open(since);
+  expect(container.querySelectorAll(".review-choice")).toHaveLength(1);
+  expect(container.querySelector(".review-start")).toBeNull();
+  await click(".review-choice-worktree");
+  expect(find(".review-empty").textContent).toContain("No current changes");
+  expect(container.querySelector(".review-files")).toBeNull();
+  await click(".review-tabs button");
+  expect(container.querySelector(".review-start")).toBeNull();
+  expect(find(".review-choice-latest")).toBeTruthy();
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+});
+
+it("retires a stale start and reloads another window's baseline", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValueOnce(first)
+    .mockResolvedValueOnce({ ...range, mode: "sinceReviewed" });
+  vi.mocked(ipc.markReviewed).mockRejectedValueOnce(new Error("baseline changed"));
+  await open(since);
+  await click(".review-start");
+  await click(".review-confirm button:last-child");
+  expect(find("[role=alert]").textContent).toContain("baseline changed");
+  expect(container.querySelector(".review-confirm")).toBeNull();
+  await click(refresh);
+  expect(find(".review-file-path").textContent).toBe("badge.ts");
+  expect(ipc.markReviewed).toHaveBeenCalledTimes(1);
+});

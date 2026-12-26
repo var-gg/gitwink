@@ -1,0 +1,46 @@
+.review-branch { display: flex; flex-wrap: wrap; gap: 0 1em; }
+.review-branch > span { overflow: hidden; text-overflow: ellipsis; }
+.review-interval { font-variant-numeric: tabular-nums; }
+.review-start-body {
+  --review-accent: #1463b0;
+  overflow-y: auto;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.6em 2em;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.review-start-inner { width: min(100%, 40em); margin: auto; }
+.review-start-body h2 { font-size: 1.6em; line-height: 1.3; margin: 0; font-weight: 620; letter-spacing: -.025em; }
+.review-start-body p { margin: .5em 0 1.5em; opacity: .74; line-height: 1.6; }
+.review-choices { display: flex; flex-direction: column; gap: .65em; }
+.review-shell .review-choice {
+  display: flex; align-items: center; gap: 1em; text-align: left; padding: .95em 1.1em; border-radius: 9px;
+}
+.review-shell .review-choice:first-child {
+  border-color: color-mix(in srgb, var(--review-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--review-accent) 6%, transparent);
+}
+.review-shell .review-choice:hover { background: color-mix(in srgb, var(--review-accent) 12%, transparent); }
+.review-choice > svg { flex: none; width: 1.55em; height: 1.55em; color: var(--review-accent); }
+.review-choice > span:first-of-type { flex: 1; min-width: 0; }
+.review-choice > span:last-child { color: var(--review-accent); font-size: 1.2em; }
+.review-choice strong { font-size: 1.05em; font-weight: 600; }
+.review-choice small { display: block; opacity: .76; margin-top: .2em; font-size: .92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-shell .review-start { margin: 1.2em 0 0 -.6em; border: 0; color: var(--review-accent); padding: .6em; }
+.review-confirm { padding: 1.2em; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 8px; overflow-wrap: anywhere; }
+.review-confirm > strong { display: block; margin-bottom: .6em; }
+.review-confirm code { color: var(--review-accent); }
+.review-confirm-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5em; }
+.review-confirm-buttons button:last-child { background: #2265a8; color: white; }
+.review-confirm-buttons button:last-child:hover { background: #215991; }
+.review-shell .review-empty { opacity: .87; overflow-y: auto; }
+@media (prefers-color-scheme: dark) { .review-start-body { --review-accent: #8fc4ff; } }
+@media (max-height: 560px) {
+  .review-start-body { padding: .8em 1.2em; }
+  .review-start-body h2 { font-size: 1.3em; }
+  .review-start-body p { margin: .35em 0 .8em; }
+  .review-shell .review-choice { padding: .55em .9em; }
+  .review-shell .review-start { margin-top: .35em; }
+}

@@ -12,6 +12,10 @@ pub enum ReviewRequest {
     SinceReviewed {
         repo_path: String,
     },
+    Latest {
+        repo_path: String,
+        head: String,
+    },
     Range {
         repo_path: String,
         base: String,
@@ -25,6 +29,7 @@ impl ReviewRequest {
     pub fn repo_path(&self) -> &str {
         match self {
             Self::SinceReviewed { repo_path }
+            | Self::Latest { repo_path, .. }
             | Self::Range { repo_path, .. }
             | Self::Worktree { repo_path } => repo_path,
         }
@@ -83,6 +88,8 @@ pub struct ReviewSnapshot {
     pub base: Option<String>,
     pub head: Option<String>,
     pub live_head: Option<String>,
+    pub subject: String,
+    pub parent_count: usize,
     pub baseline: Option<ReviewBaseline>,
     pub baseline_status: String,
     pub fingerprint: Option<String>,

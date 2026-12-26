@@ -386,6 +386,11 @@ msgid "panel.single.backToAllRepos"
 msgstr "Back to all repositories"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.back"
+msgstr "Back to review choices"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeBack"
 msgstr "Back to search scope"
@@ -486,6 +491,11 @@ msgid "settings.updates.policyInApp"
 msgstr "Checks use {checkProvider}. Updates install in-app through {installProvider}."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangeChoice"
+msgstr "Choose revisions"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.clearAuthorFilter"
 msgstr "Clear author filter"
@@ -574,6 +584,11 @@ msgstr "Commits matching the current author and time filters"
 #: src/i18n/messages/review.ts
 msgid "review.compare"
 msgstr "Compare"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangeBody"
+msgstr "Compare two commits, branches or tags"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -836,6 +851,11 @@ msgid "settings.language.english"
 msgstr "English"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangePrompt"
+msgstr "Enter two revisions above to compare their files."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.error"
 msgstr "Error: {error}"
@@ -976,6 +996,11 @@ msgid "diff.find.placeholder"
 msgstr "Find in diff…"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.root"
+msgstr "First commit · Empty tree"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.folderCheckedOnRestore"
 msgstr "Folder availability is checked on restore"
@@ -1107,6 +1132,11 @@ msgid "panel.scope.historyIndexingCount"
 msgstr "indexing history ({published}/{total} repositories)"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.unbornBody"
+msgstr "Inspect current changes now. You can save a starting point after your first commit."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.inspecting"
 msgstr "Inspecting…"
@@ -1187,6 +1217,11 @@ msgid "panel.fileHistory.latestChanges"
 msgstr "latest {count} changes"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.latestTab"
+msgstr "Latest commit"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.branches.loading"
 msgstr "Loading branches…"
@@ -1240,6 +1275,11 @@ msgstr "Maximize for deep review"
 #: src/i18n/messages/panel.ts
 msgid "panel.chrome.maximizePanel"
 msgstr "Maximize panel"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstParent"
+msgstr "Merge · First parent"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1307,6 +1347,11 @@ msgid "diff.minimap.newViewport"
 msgstr "New (after) viewport"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.cancelledOut"
+msgstr "New commits, no net file changes"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.find.next"
 msgstr "Next match"
@@ -1372,6 +1417,16 @@ msgid "panel.single.noCommits"
 msgstr "No commits match."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.unborn"
+msgstr "No commits yet"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.noWork"
+msgstr "No current changes"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.empty"
 msgstr "No excluded repositories."
@@ -1432,6 +1487,11 @@ msgid "panel.single.noMatchLimited"
 msgstr "No matching commits in the latest {limit} loaded for this scope. Older commits haven't been checked."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.upToDate"
+msgstr "No newer commits"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.noNewline"
 msgstr "No newline at end of file"
@@ -1475,6 +1535,11 @@ msgstr "Old (before) viewport"
 #: src/i18n/messages/filters.ts
 msgid "filters.authors.only"
 msgstr "only"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.startBody"
+msgstr "Only commits after {head} will appear here. This does not mark earlier commits as reviewed."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1685,6 +1750,11 @@ msgstr "Reconnect baseline…"
 #: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "Refresh"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.chooseAgain"
+msgstr "Reload current checkout"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1997,6 +2067,11 @@ msgid "panel.search.selectedRepoScopeLoading"
 msgstr "selected repository scope (loading)"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmStart"
+msgstr "Set starting point"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 #: src/i18n/messages/settings.ts
 msgid "settings.title"
@@ -2109,8 +2184,18 @@ msgstr "Staged"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.currentBody"
+msgstr "Staged, unstaged and untracked files"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.start"
 msgstr "Start reviewing from this HEAD"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.startSaved"
+msgstr "Starting point saved. New commits will appear here."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -2164,6 +2249,11 @@ msgstr "The saved baseline no longer matches this repository or history. Choose 
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.detached"
+msgstr "This checkout is not on a branch. You can inspect the commit without saving a starting point."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.differentBase"
 msgstr "This comparison starts at a different commit than the saved baseline. Earlier changes may be missing."
 
@@ -2196,6 +2286,11 @@ msgstr "This is a shallow clone. History before its local boundary isn't availab
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeTime"
 msgstr "Time range"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.retry"
+msgstr "Try again"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -2328,9 +2423,19 @@ msgid "update.provider.githubReleases"
 msgstr "verified gitwink releases on GitHub"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.current"
+msgstr "View current changes"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.chrome.viewHistory"
 msgstr "View history"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.latest"
+msgstr "View latest commit"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -2341,6 +2446,11 @@ msgstr "Waiting for {provider}…"
 #: src/i18n/messages/diff.ts
 msgid "diff.waitingForFile"
 msgstr "Waiting for a file…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstTitle"
+msgstr "What would you like to review?"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -2361,3 +2471,8 @@ msgstr "Wide"
 #: src/i18n/messages/review.ts
 msgid "review.title"
 msgstr "Work review"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstBody"
+msgstr "You can inspect changes before choosing where to start tracking this branch."

@@ -79,7 +79,7 @@ fn current_changes_keep_three_groups_and_never_write_git_state() {
     std::fs::write(dir.path().join("both.txt"), "unstaged\n").unwrap();
     std::fs::write(dir.path().join("new.txt"), "untracked\n").unwrap();
     let index_before = std::fs::read(repo.path().join("index")).unwrap();
-    let head_before = review_git::head(&repo);
+    let head_before = review_git::checkout(&repo).unwrap().head;
     let snapshot = review_git::snapshot(
         &ReviewRequest::Worktree {
             repo_path: dir.path().to_string_lossy().into(),
@@ -109,7 +109,7 @@ fn current_changes_keep_three_groups_and_never_write_git_state() {
         std::fs::read(repo.path().join("index")).unwrap(),
         index_before
     );
-    assert_eq!(review_git::head(&repo), head_before);
+    assert_eq!(review_git::checkout(&repo).unwrap().head, head_before);
     assert_eq!(
         std::fs::read_to_string(dir.path().join("both.txt")).unwrap(),
         "unstaged\n"
@@ -542,4 +542,124 @@ fn recheck_head_after_waiting_for_the_review_database_writer() {
         .unwrap();
     mark(&mut reopened, &fresh, None).unwrap();
     assert_eq!(load(&other).unwrap().head, fresh.head.unwrap());
+}
+
+#[test]
+fn first_review_distinguishes_unborn_checkout_from_detached_and_unreadable_head() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    let since = ReviewRequest::SinceReviewed {
+        repo_path: dir.path().to_string_lossy().into_owned(),
+    };
+    let unborn = review_git::snapshot(&since, None).unwrap();
+    assert_eq!(unborn.baseline_status, "unborn");
+    assert!(unborn.head.is_none() && unborn.files.is_empty());
+    assert!(!unborn.can_mark_reviewed && !unborn.can_reset_baseline);
+
+    let head = commit(&repo, "readme", "first");
+    let entry = review_git::snapshot(&since, None).unwrap();
+    assert!(entry.base.is_none() && entry.can_mark_reviewed);
+    repo.set_head_detached(git2::Oid::from_str(&head).unwrap())
+        .unwrap();
+    let detached = review_git::snapshot(&since, None).unwrap();
+    assert_eq!(detached.baseline_status, "detached");
+    assert!(!detached.can_mark_reviewed && !detached.can_reset_baseline);
+    assert!(review_git::validate(&entry).is_err());
+    std::fs::write(repo.path().join("HEAD"), "not a revision\n").unwrap();
+    assert!(review_git::snapshot(&since, None).is_err());
+}
+
+#[test]
+fn latest_is_pinned_and_read_only_including_root_and_first_parent_of_merge() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    let path = dir.path().to_string_lossy().into_owned();
+    let latest = |head: &str| {
+        review_git::snapshot(
+            &ReviewRequest::Latest {
+                repo_path: path.clone(),
+                head: head.to_owned(),
+            },
+            None,
+        )
+    };
+    let root = commit(&repo, "file", "line one\n");
+    let snapshot = latest(&root).unwrap();
+    assert!(snapshot.base.is_none());
+    assert_eq!(snapshot.head.as_ref(), Some(&root));
+    assert_eq!(snapshot.files.len(), 1);
+    assert!(review_git::patch(&snapshot, &snapshot.files[0].id, 3)
+        .unwrap()
+        .text
+        .contains("+line one"));
+    assert!(!snapshot.can_mark_reviewed && !snapshot.can_reset_baseline);
+    let mut db = rusqlite::Connection::open_in_memory().unwrap();
+    review_store::initialize(&db).unwrap();
+    assert!(mark(&mut db, &snapshot, None).is_err());
+    let first_parent = commit(&repo, "file", "line two\n");
+    assert!(latest(&root).is_err());
+    assert!(review_git::validate(&snapshot).is_err());
+    let left = repo
+        .find_commit(git2::Oid::from_str(&first_parent).unwrap())
+        .unwrap();
+    let right = repo
+        .find_commit(git2::Oid::from_str(&root).unwrap())
+        .unwrap();
+    let sig = Signature::now("test", "test@example.com").unwrap();
+    let merged = repo
+        .commit(
+            Some("HEAD"),
+            &sig,
+            &sig,
+            "merge example",
+            &right.tree().unwrap(),
+            &[&left, &right],
+        )
+        .unwrap()
+        .to_string();
+    let merge = latest(&merged).unwrap();
+    assert_eq!(merge.base.as_ref(), Some(&first_parent));
+    assert_eq!(merge.parent_count, 2);
+    assert_eq!(merge.subject, "merge example");
+    let patch = review_git::patch(&merge, &merge.files[0].id, 3).unwrap();
+    assert!(patch.text.contains("-line two"));
+    assert!(patch.text.contains("+line one"));
+    assert!(mark(&mut db, &merge, None).is_err());
+    assert!(review_store::load(&db, &path, &merge.branch)
+        .unwrap()
+        .is_none());
+}
+
+#[test]
+fn first_confirmation_refuses_head_or_baseline_changes() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    let request = ReviewRequest::SinceReviewed {
+        repo_path: dir.path().to_string_lossy().into_owned(),
+    };
+    let original = commit(&repo, "file", "hello");
+    let mut db = rusqlite::Connection::open_in_memory().unwrap();
+    review_store::initialize(&db).unwrap();
+    let old = review_git::snapshot(&request, None).unwrap();
+    commit(&repo, "file", "new");
+    assert!(mark(&mut db, &old, None).is_err());
+    let fresh = review_git::snapshot(&request, None).unwrap();
+    let other = ReviewBaseline {
+        identity: fresh.identity.clone(),
+        head: original,
+    };
+    review_store::save(
+        &mut db,
+        &fresh.repo_path,
+        &fresh.branch,
+        None,
+        &other,
+        || Ok(()),
+    )
+    .unwrap();
+    assert!(mark(&mut db, &fresh, None).is_err());
+    assert_eq!(
+        review_store::load(&db, &fresh.repo_path, &fresh.branch).unwrap(),
+        Some(other)
+    );
 }

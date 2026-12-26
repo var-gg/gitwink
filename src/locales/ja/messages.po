@@ -386,6 +386,11 @@ msgid "panel.single.backToAllRepos"
 msgstr "すべてのリポジトリに戻る"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.back"
+msgstr "レビューの選択に戻る"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeBack"
 msgstr "検索範囲に戻る"
@@ -486,6 +491,11 @@ msgid "settings.updates.policyInApp"
 msgstr "アップデートの確認には {checkProvider} を使用します。{installProvider} を通じてアプリ内でインストールします。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangeChoice"
+msgstr "コミット範囲を選択"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.clearAuthorFilter"
 msgstr "作成者フィルターを解除"
@@ -574,6 +584,11 @@ msgstr "現在の作成者・期間フィルターに一致するコミット"
 #: src/i18n/messages/review.ts
 msgid "review.compare"
 msgstr "比較"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangeBody"
+msgstr "2 つのコミット、ブランチ、タグを比較"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -836,6 +851,11 @@ msgid "settings.language.english"
 msgstr "英語"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangePrompt"
+msgstr "上に比較する 2 つのリビジョンを入力してください。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.error"
 msgstr "エラー: {error}"
@@ -976,6 +996,11 @@ msgid "diff.find.placeholder"
 msgstr "差分内を検索…"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.root"
+msgstr "最初のコミット · 空のツリー"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.folderCheckedOnRestore"
 msgstr "復元時にフォルダーの状態を確認します"
@@ -1107,6 +1132,11 @@ msgid "panel.scope.historyIndexingCount"
 msgstr "履歴をインデックス中（{published}/{total}件のリポジトリ）"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.unbornBody"
+msgstr "現在の変更を確認できます。最初のコミットの後に起点を設定できます。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.inspecting"
 msgstr "確認中…"
@@ -1187,6 +1217,11 @@ msgid "panel.fileHistory.latestChanges"
 msgstr "最近の変更 {count}件"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.latestTab"
+msgstr "最新のコミット"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.branches.loading"
 msgstr "ブランチを読み込み中…"
@@ -1240,6 +1275,11 @@ msgstr "詳しく確認するために最大化"
 #: src/i18n/messages/panel.ts
 msgid "panel.chrome.maximizePanel"
 msgstr "パネルを最大化"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstParent"
+msgstr "マージ · 第 1 親"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1307,6 +1347,11 @@ msgid "diff.minimap.newViewport"
 msgstr "新しい側（変更後）の表示範囲"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.cancelledOut"
+msgstr "新しいコミットがありますが、最終的なファイルの差分はありません"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.find.next"
 msgstr "次の一致"
@@ -1372,6 +1417,16 @@ msgid "panel.single.noCommits"
 msgstr "条件に一致するコミットはありません。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.unborn"
+msgstr "まだコミットがありません"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.noWork"
+msgstr "現在の変更はありません"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.empty"
 msgstr "除外したリポジトリはありません。"
@@ -1432,6 +1487,11 @@ msgid "panel.single.noMatchLimited"
 msgstr "この範囲で最近読み込んだ {limit}件のコミットには一致するものがありません。古いコミットは未確認です。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.upToDate"
+msgstr "起点より新しいコミットはありません"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.noNewline"
 msgstr "ファイル末尾に改行なし"
@@ -1475,6 +1535,11 @@ msgstr "古い側（変更前）の表示範囲"
 #: src/i18n/messages/filters.ts
 msgid "filters.authors.only"
 msgstr "のみ"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.startBody"
+msgstr "今後は {head} より後のコミットだけを表示します。過去のコミットを確認済みにはしません。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1685,6 +1750,11 @@ msgstr "基準を再接続…"
 #: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "更新"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.chooseAgain"
+msgstr "現在の作業フォルダーを再読み込み"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1997,6 +2067,11 @@ msgid "panel.search.selectedRepoScopeLoading"
 msgstr "選択したリポジトリ範囲（読み込み中）"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmStart"
+msgstr "起点を保存"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 #: src/i18n/messages/settings.ts
 msgid "settings.title"
@@ -2109,8 +2184,18 @@ msgstr "ステージ済み"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.currentBody"
+msgstr "ステージ済み、未ステージ、未追跡のファイル"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.start"
 msgstr "このHEADからレビューを開始"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.startSaved"
+msgstr "起点を保存しました。新しいコミットがここに表示されます。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -2164,6 +2249,11 @@ msgstr "保存した基準が現在のリポジトリまたは履歴と一致し
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.detached"
+msgstr "ブランチから切り離された状態です。起点を保存せずにコミットを確認できます。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.differentBase"
 msgstr "保存した確認基準と比較の開始点が異なります。以前の変更が含まれていない可能性があります。"
 
@@ -2196,6 +2286,11 @@ msgstr "シャロークローンです。ローカル境界より前の履歴は
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeTime"
 msgstr "期間"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.retry"
+msgstr "再試行"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -2328,9 +2423,19 @@ msgid "update.provider.githubReleases"
 msgstr "GitHub の検証済み gitwink リリース"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.current"
+msgstr "現在の変更を見る"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.chrome.viewHistory"
 msgstr "表示履歴"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.latest"
+msgstr "最新のコミットを見る"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -2341,6 +2446,11 @@ msgstr "{provider} を待機中…"
 #: src/i18n/messages/diff.ts
 msgid "diff.waitingForFile"
 msgstr "ファイルを待機中…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstTitle"
+msgstr "何をレビューしますか？"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -2361,3 +2471,8 @@ msgstr "ワイド"
 #: src/i18n/messages/review.ts
 msgid "review.title"
 msgstr "作業レビュー"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstBody"
+msgstr "変更を先に確認し、このブランチのレビューの起点は後で設定できます。"

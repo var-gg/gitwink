@@ -2,11 +2,13 @@ import { invoke } from "@tauri-apps/api/core";
 import type { ChangedFile, FilePatch } from "../../types";
 
 export type ReviewRequest = { kind: "sinceReviewed" | "worktree"; repoPath: string }
+  | { kind: "latest"; repoPath: string; head: string }
   | { kind: "range"; repoPath: string; base: string; head: string };
 export interface ReviewFile extends ChangedFile { id: string; group: string; untrackedState?: "deferred" | "size_limit" }
 export interface ReviewSnapshot {
   id: string; repoPath: string; repoName: string; branch: string; identity: string;
   mode: string; base: string | null; head: string | null; liveHead: string | null;
+  subject?: string; parentCount?: number;
   baseline: { identity: string; head: string } | null;
   baselineStatus: string; fingerprint: string | null; createdAt: number;
   files: ReviewFile[]; canMarkReviewed: boolean; canResetBaseline: boolean;

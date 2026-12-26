@@ -6,28 +6,97 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-pub fn head(repo: &Repository) -> Option<String> {
-    repo.head()
-        .ok()
-        .and_then(|r| r.peel_to_commit().ok())
-        .map(|c| c.id().to_string())
+/// Read only the checked-out ref and commit header. A broken ref must not
+/// be treated as a new, empty repository or as a writable branch.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Checkout {
+    pub branch: String,
+    pub head: Option<String>,
+    pub subject: String,
+    pub parent_count: usize,
+    pub timestamp: i64,
 }
-pub fn branch(repo: &Repository) -> String {
-    repo.head()
-        .ok()
-        .filter(|r| r.is_branch())
-        .and_then(|r| r.name().map(str::to_owned))
-        .unwrap_or_else(|| {
-            if repo.head_detached().unwrap_or(false) {
-                "detached HEAD".into()
-            } else {
-                repo.find_reference("HEAD")
-                    .ok()
-                    .and_then(|r| r.symbolic_target().map(str::to_owned))
-                    .unwrap_or_else(|| "HEAD".into())
-            }
-        })
+
+pub(crate) fn checkout(repo: &Repository) -> Result<Checkout> {
+    let reference = match repo.head() {
+        Ok(reference) => reference,
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => {
+            let head = repo.find_reference("HEAD")?;
+            let branch = head
+                .symbolic_target()
+                .filter(|r| r.starts_with("refs/heads/"))
+                .context("Invalid unborn HEAD")?;
+            return Ok(Checkout {
+                branch: branch.to_owned(),
+                head: None,
+                subject: String::new(),
+                parent_count: 0,
+                timestamp: 0,
+            });
+        }
+        Err(error) => return Err(error.into()),
+    };
+    let branch = if repo.head_detached()? {
+        "detached HEAD"
+    } else {
+        reference
+            .name()
+            .filter(|r| r.starts_with("refs/heads/"))
+            .context("HEAD does not refer to a readable local branch")?
+    };
+    let commit = reference.peel_to_commit()?;
+    Ok(Checkout {
+        branch: branch.to_owned(),
+        head: Some(commit.id().to_string()),
+        subject: commit
+            .summary()
+            .unwrap_or_default()
+            .chars()
+            .take(256)
+            .collect(),
+        parent_count: commit.parent_count(),
+        timestamp: commit.time().seconds(),
+    })
 }
+
+pub(crate) fn baseline_status(
+    repo: &Repository,
+    current: &Checkout,
+    identity: &str,
+    baseline: Option<&ReviewBaseline>,
+) -> Result<&'static str> {
+    let Some(head) = current.head.as_deref() else {
+        return Ok("unborn");
+    };
+    if !current.branch.starts_with("refs/heads/") {
+        return Ok("detached");
+    }
+    let Some(old) = baseline else {
+        return Ok("missing");
+    };
+    if old.identity != identity {
+        return Ok("repository_changed");
+    }
+    if old.head == head {
+        return Ok("ready");
+    }
+    let Ok(base) = git2::Oid::from_str(&old.head) else {
+        return Ok("missing_commit");
+    };
+    if let Err(error) = repo.find_commit(base) {
+        return if error.code() == git2::ErrorCode::NotFound {
+            Ok("missing_commit")
+        } else {
+            Err(error.into())
+        };
+    }
+    if repo.graph_descendant_of(git2::Oid::from_str(head)?, base)? {
+        Ok("ready")
+    } else {
+        Ok("diverged")
+    }
+}
+
 pub fn resolve(repo: &Repository, revision: &str) -> Result<String> {
     if revision.is_empty() || revision.len() > 512 {
         bail!("Enter a commit revision of at most 512 bytes");
@@ -46,28 +115,10 @@ pub fn snapshot(
     let path = Path::new(request.repo_path());
     let repo = Repository::open(path)?;
     let identity = review_worktree::identity(path)?;
-    let live_head = head(&repo);
-    let branch = branch(&repo);
-    let baseline_status = match &baseline {
-        None => "missing",
-        Some(b) if b.identity != identity => "repository_changed",
-        Some(b) if repo.find_commit(git2::Oid::from_str(&b.head)?).is_err() => "missing_commit",
-        Some(b)
-            if live_head.as_ref().is_none_or(|h| {
-                h != &b.head
-                    && !repo
-                        .graph_descendant_of(
-                            git2::Oid::from_str(h).unwrap(),
-                            git2::Oid::from_str(&b.head).unwrap(),
-                        )
-                        .unwrap_or(false)
-            }) =>
-        {
-            "diverged"
-        }
-        Some(_) => "ready",
-    }
-    .to_string();
+    let current = checkout(&repo)?;
+    let live_head = current.head.clone();
+    let baseline_status =
+        baseline_status(&repo, &current, &identity, baseline.as_ref())?.to_string();
     let mut untracked_budget = 0;
     let (mode, base, selected_head, fingerprint, files) = match request {
         ReviewRequest::Worktree { .. } => {
@@ -85,24 +136,46 @@ pub fn snapshot(
                 files,
             )
         }
+        ReviewRequest::SinceReviewed { .. }
+            if baseline_status != "ready"
+                || baseline.as_ref().map(|b| &b.head) == live_head.as_ref() =>
+        {
+            // A first visit is a decision, not a HEAD-to-HEAD comparison.
+            let base = baseline.as_ref().map(|b| b.head.clone());
+            ("sinceReviewed", base, live_head.clone(), None, Vec::new())
+        }
         _ => {
-            let (base, selected_head) = match request {
+            let (mode, base, selected_head) = match request {
                 ReviewRequest::Range { base, head, .. } => {
-                    (resolve(&repo, base)?, resolve(&repo, head)?)
+                    ("range", Some(resolve(&repo, base)?), resolve(&repo, head)?)
                 }
-                _ => {
-                    let h = live_head
-                        .clone()
-                        .context("No commits yet. Open current changes instead.")?;
-                    let base = if baseline_status == "ready" {
-                        baseline.as_ref().unwrap().head.clone()
+                ReviewRequest::Latest { head, .. } => {
+                    if live_head.as_ref() != Some(head) {
+                        bail!("HEAD changed. Refresh and choose the latest commit again.");
+                    }
+                    let commit = repo.find_commit(git2::Oid::from_str(head)?)?;
+                    // A missing parent in a shallow clone isn't an empty tree.
+                    let base = if current.parent_count == 0 {
+                        None
                     } else {
-                        h.clone()
+                        Some(commit.parent_id(0)?.to_string())
                     };
-                    (base, h)
+                    ("latest", base, head.clone())
                 }
+                ReviewRequest::SinceReviewed { .. } => (
+                    "sinceReviewed",
+                    Some(
+                        baseline
+                            .as_ref()
+                            .context("Missing saved point")?
+                            .head
+                            .clone(),
+                    ),
+                    live_head.clone().context("Missing HEAD")?,
+                ),
+                ReviewRequest::Worktree { .. } => unreachable!(),
             };
-            let diff = git_diff::tree_diff(&repo, Some(&base), &selected_head, 3, false)?;
+            let diff = git_diff::tree_diff(&repo, base.as_deref(), &selected_head, 3, false)?;
             let files = git_diff::describe_diff(&repo, &diff)?
                 .into_iter()
                 .map(|file| ReviewFile::tracked("range", file))
@@ -110,28 +183,17 @@ pub fn snapshot(
             if files.len() > 10_000 {
                 bail!("Range exceeds the 10,000-file review limit");
             }
-            (
-                if matches!(request, ReviewRequest::Range { .. }) {
-                    "range"
-                } else {
-                    "sinceReviewed"
-                },
-                Some(base),
-                Some(selected_head),
-                None,
-                files,
-            )
+            (mode, base, Some(selected_head), None, files)
         }
     };
-    if head(&repo) != live_head
-        || self::branch(&repo) != branch
-        || review_worktree::identity(path)? != identity
-    {
+    if checkout(&repo)? != current || review_worktree::identity(path)? != identity {
         bail!("Repository changed while reading. Refresh the review.");
     }
     // Only a complete comparison from the saved point can acknowledge work.
     // A different range can replace that point only as a separate, explicit action.
-    let at_head = selected_head.is_some() && selected_head == live_head;
+    let at_head = selected_head.is_some()
+        && selected_head == live_head
+        && current.branch.starts_with("refs/heads/");
     let can_mark_reviewed = at_head
         && match mode {
             "sinceReviewed" => {
@@ -165,7 +227,9 @@ pub fn snapshot(
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned(),
-        branch,
+        branch: current.branch,
+        subject: current.subject,
+        parent_count: current.parent_count,
         identity,
         mode: mode.into(),
         base,
@@ -185,9 +249,10 @@ pub fn snapshot(
 pub fn validate(snapshot: &ReviewSnapshot) -> Result<Repository> {
     let path = Path::new(&snapshot.repo_path);
     let repo = Repository::open(path)?;
+    let current = checkout(&repo)?;
     if review_worktree::identity(path)? != snapshot.identity
-        || branch(&repo) != snapshot.branch
-        || head(&repo) != snapshot.live_head
+        || current.branch != snapshot.branch
+        || current.head != snapshot.live_head
     {
         bail!("Repository or HEAD changed. Refresh the review.");
     }

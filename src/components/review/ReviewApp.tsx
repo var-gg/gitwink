@@ -11,6 +11,7 @@ import { buildReviewContext, planReviewCopy } from "../../lib/review/context";
 import { initialReviewSelection, reviewScope } from "../../lib/review/selection";
 import { ReviewFiles } from "./ReviewFiles";
 import { ReviewPatch } from "./ReviewPatch";
+import { ComparisonLabel, isReviewStart, ReviewStart } from "./ReviewStart";
 import "./review.css";
 import "../diffFeedback.css";
 
@@ -30,6 +31,9 @@ export function ReviewApp() {
   const [resetId, setResetId] = useState<string | null>(null);
   const dirty = request?.kind === "range" && (base !== request.base || head !== request.head);
   const invalid = request?.kind === "range" && (!base.trim() || !head.trim());
+  const rangeDraft = request?.kind === "range" && !request.base;
+  const first = snapshot != null && isReviewStart(snapshot);
+  const empty = snapshot != null && !snapshot.files.length;
   function editRange(field: "base" | "head", value: string) {
     setResetId(null); setNotice(null);
     if (field === "base") setBase(value); else setHead(value);
@@ -50,6 +54,10 @@ export function ReviewApp() {
 
   function refresh() {
     if (!request || busy || invalid) return;
+    if (request.kind === "latest" && error) {
+      setRequest({ kind: "sinceReviewed", repoPath: request.repoPath });
+      return;
+    }
     if (dirty && request.kind === "range") {
       setNotice(null);
       setRequest({ ...request, base, head });
@@ -58,6 +66,21 @@ export function ReviewApp() {
     if (snapshot && request) refreshFrom.current = { request, snapshot, selected, active };
     setNotice(null);
     setNonce(n => n + 1);
+  }
+
+  function choose(kind: "sinceReviewed" | "latest" | "worktree" | "range") {
+    if (!request || busy) return;
+    const { repoPath } = request;
+    setNotice(null);
+    if (kind === "latest") {
+      if (snapshot?.liveHead) setRequest({ kind, repoPath, head: snapshot.liveHead });
+    } else if (kind === "range") {
+      // Don't submit a speculative HEAD~1, which fails on a root commit.
+      const from = first ? "" : base;
+      const to = first ? snapshot?.liveHead ?? "HEAD" : head;
+      setBase(from); setHead(to);
+      setRequest({ kind, repoPath, base: from, head: to });
+    } else setRequest({ kind, repoPath });
   }
 
   useEffect(() => {
@@ -74,7 +97,8 @@ export function ReviewApp() {
           const pending = await takePendingReview();
           if (!cancelled && pending) {
             setRequest(pending); setNotice(null);
-            if (pending.kind === "range") { setBase(pending.base); setHead(pending.head); }
+            setBase(pending.kind === "range" ? pending.base : "HEAD~1");
+            setHead(pending.kind === "range" ? pending.head : "HEAD");
           }
         } while (again && !cancelled);
       } catch (e) { if (!cancelled) setError(String(e)); }
@@ -91,7 +115,7 @@ export function ReviewApp() {
     const id = ++generation.current;
     setResetId(null);
     setSnapshot(null); setError(null); setActive(null); setSelected(new Set()); setBusy(false);
-    if (!request) return;
+    if (!request || (request.kind === "range" && !request.base)) return;
     const prior = refreshFrom.current;
     if (prior?.request !== request) { refreshFrom.current = null; setQuery(""); }
     void reviewSnapshot(request).then(s => {
@@ -150,38 +174,47 @@ export function ReviewApp() {
     try {
       await markReviewed(snapshot.id, resetFrom);
       if (id !== generation.current) return;
-      setNotice(i18n._(reconnect ? m.reconnected : resetFrom ? m.moved : m.saved));
+      setNotice(i18n._(first ? m.startSaved : reconnect ? m.reconnected : resetFrom ? m.moved : m.saved));
       setRequest({ kind: "sinceReviewed", repoPath: snapshot.repoPath });
-    } catch (e) { if (id === generation.current) setError(String(e)); }
+    } catch (e) {
+      if (id === generation.current) {
+        setError(String(e)); setResetId(null);
+        // A failed start must never leave a stale confirmation available.
+        if (first) setSnapshot(null);
+      }
+    }
     finally { if (id === generation.current) setBusy(false); }
   }
-  const modes = { sinceReviewed: m.since, range: m.range, worktree: m.worktree };
+  const modes = { sinceReviewed: m.since, range: m.range, worktree: m.worktree,
+    ...(request?.kind === "latest" ? { latest: m.latestTab } : {}) };
   return <div className="review-shell">
     <header className="review-header">
       <div><span className="review-eyebrow">gitwink / {i18n._(m.title)}</span>
         <h1 title={snapshot?.repoName}>{snapshot?.repoName ?? request?.repoPath.split(/[\\/]/).pop() ?? "gitwink"}</h1>
-        {snapshot && <div className="review-branch" title={snapshot.branch}>{snapshot.branch.replace(/^refs\/heads\//, "")}</div>}
+        {snapshot && <div className="review-branch" title={snapshot.branch}>
+          <span>{snapshot.branch.replace(/^refs\/heads\//, "")}</span>
+          <ComparisonLabel snapshot={snapshot} />
+        </div>}
       </div>
       <div className="review-actions">
-        <button onClick={refresh} disabled={!request || busy || invalid}>{i18n._(m.refresh)}</button>
-        <button onClick={() => void copy()} disabled={!snapshot || !scope.copyIds.size || busy || dirty}>{translate(i18n, m.copyCount, { count: scope.copyIds.size })}</button>
-        {snapshot?.canMarkReviewed && <button className="review-primary" onClick={() => void mark()} disabled={busy || dirty || hiddenByFilter > 0}>
-          {i18n._(snapshot.baselineStatus === "missing" && snapshot.mode === "sinceReviewed" ? m.start : m.mark)}</button>}
+        <button onClick={refresh} disabled={!request || busy || invalid}>{i18n._(error ? request?.kind === "latest" ? m.chooseAgain : m.retry : m.refresh)}</button>
+        {snapshot && !empty && <button onClick={() => void copy()} disabled={!scope.copyIds.size || busy || dirty}>{translate(i18n, m.copyCount, { count: scope.copyIds.size })}</button>}
+        {!first && snapshot?.canMarkReviewed && <button className="review-primary" onClick={() => void mark()} disabled={busy || dirty || hiddenByFilter > 0}>
+          {i18n._(m.mark)}</button>}
       </div>
     </header>
-    <nav className="review-tabs" aria-label={i18n._(m.title)}>
+    {!first && <nav className="review-tabs" aria-label={i18n._(m.title)}>
       {Object.entries(modes).map(([kind, label]) => <button key={kind} disabled={!request || busy}
         aria-pressed={request?.kind === kind} className={request?.kind === kind ? "active" : ""}
-        onClick={() => { if (request && request.kind !== kind) { setNotice(null); setRequest(kind === "range"
-          ? { kind, repoPath: request.repoPath, base, head } : { kind: kind as "sinceReviewed" | "worktree", repoPath: request.repoPath }); } }}>
-        {i18n._(label)}</button>)}
-    </nav>
+        onClick={() => { if (request?.kind !== kind) choose(kind as ReviewRequest["kind"]); }}>
+        {i18n._(kind === "sinceReviewed" && (snapshot?.baselineStatus === "missing" || rangeDraft || request?.kind === "latest") ? m.back : label)}</button>)}
+    </nav>}
     {request?.kind === "range" && <form className="review-range" onSubmit={e => { e.preventDefault(); refresh(); }}>
-      <label>{i18n._(m.base)}<input disabled={busy} value={base} onChange={e => editRange("base", e.target.value)} required maxLength={512} /></label>
+      <label>{i18n._(m.base)}<input autoFocus={rangeDraft} disabled={busy} value={base} onChange={e => editRange("base", e.target.value)} required maxLength={512} /></label>
       <span>→</span><label>{i18n._(m.head)}<input disabled={busy} value={head} onChange={e => editRange("head", e.target.value)} required maxLength={512} /></label>
       <button disabled={busy || invalid}>{i18n._(m.compare)}</button>
     </form>}
-    {dirty && <div role="status" className="review-notice">{i18n._(m.applyDraft)}</div>}
+    {dirty && !rangeDraft && <div role="status" className="review-notice">{i18n._(m.applyDraft)}</div>}
     {!dirty && hiddenByFilter > 0 && (snapshot?.canMarkReviewed || snapshot?.canResetBaseline) &&
       <div className="review-notice review-baseline" role="status">
         <span>{translate(i18n, m.filteredRange, { count: hiddenByFilter })}</span>
@@ -204,17 +237,25 @@ export function ReviewApp() {
           <button disabled={busy} onClick={() => setResetId(snapshot.id)}>{i18n._(reconnect ? m.reconnect : m.moveBaseline)}</button>
         </>}
       </div>}
-    {snapshot?.mode === "sinceReviewed" && !reconnect && snapshot.baselineStatus !== "ready" &&
-      <div className="review-notice">{i18n._(snapshot.baselineStatus === "missing" ? m.missing : m.diverged)}</div>}
     {notice && <div className="review-notice" role="status">{notice}</div>}
     {error && <div className="review-error" role="alert">{i18n._(m.failed)}<pre>{error}</pre></div>}
-    <div className="review-body">{snapshot ? <>
+    <div className="review-body">{snapshot && first
+      ? <ReviewStart key={snapshot.id} snapshot={snapshot} busy={busy} onChoose={choose} onStart={() => mark()} />
+      : snapshot && empty ? <main className="review-empty" role="status">
+          {!reconnect && <p>{i18n._(snapshot.mode === "worktree" ? m.noWork :
+            snapshot.mode !== "sinceReviewed" ? m.noChanges :
+            snapshot.baselineStatus !== "ready" ? m.diverged :
+            snapshot.base === snapshot.head ? m.upToDate : m.cancelledOut)}</p>}
+          {snapshot.mode === "sinceReviewed" && !reconnect &&
+            <button disabled={busy} onClick={() => choose("worktree")}>{i18n._(m.current)}</button>}
+        </main>
+      : snapshot ? <>
       <ReviewFiles onPrepare={prepare} files={snapshot.files} visible={scope.visible} busy={busy} hidden={scope.hidden}
         active={shown?.id ?? null} onOpen={setActive} selected={selected} query={query}
         onQuery={changeFilter}
         onSelect={ids => { setNotice(null); setSelected(ids); }} />
       <ReviewPatch key={snapshot.id + ":" + shown?.id} snapshot={snapshot} file={shown} />
-    </> : !error && <div className="review-empty" role="status">{i18n._(diffMessages.loading)}</div>}</div>
+    </> : !error && <div className="review-empty" role="status">{i18n._(rangeDraft ? m.rangePrompt : diffMessages.loading)}</div>}</div>
     <footer className="review-footer"><span>{i18n._(m.readonly)}</span>
       {snapshot && <span>{translate(i18n, m.snapshot, { time: new Date(snapshot.createdAt * 1000).toLocaleTimeString(i18n.locale) })}</span>}
     </footer>

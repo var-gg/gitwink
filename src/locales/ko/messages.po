@@ -386,6 +386,11 @@ msgid "panel.single.backToAllRepos"
 msgstr "모든 저장소로 돌아가기"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.back"
+msgstr "검토 선택으로 돌아가기"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeBack"
 msgstr "검색 범위로 돌아가기"
@@ -486,6 +491,11 @@ msgid "settings.updates.policyInApp"
 msgstr "업데이트 확인은 {checkProvider}에서 수행합니다. {installProvider}를 통해 앱 안에서 설치합니다."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangeChoice"
+msgstr "커밋 범위 선택"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.clearAuthorFilter"
 msgstr "작성자 필터 지우기"
@@ -574,6 +584,11 @@ msgstr "현재 작성자 및 기간 필터와 일치하는 커밋"
 #: src/i18n/messages/review.ts
 msgid "review.compare"
 msgstr "비교"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangeBody"
+msgstr "커밋, 브랜치 또는 태그 두 개 비교"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -836,6 +851,11 @@ msgid "settings.language.english"
 msgstr "영어"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.rangePrompt"
+msgstr "위에 비교할 두 리비전을 입력하세요."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.error"
 msgstr "오류: {error}"
@@ -976,6 +996,11 @@ msgid "diff.find.placeholder"
 msgstr "diff에서 찾기…"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.root"
+msgstr "첫 커밋 · 빈 트리"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.folderCheckedOnRestore"
 msgstr "복원할 때 폴더 상태를 확인합니다"
@@ -1107,6 +1132,11 @@ msgid "panel.scope.historyIndexingCount"
 msgstr "히스토리 색인 중({published}/{total}개 저장소)"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.unbornBody"
+msgstr "현재 변경은 지금 볼 수 있습니다. 첫 커밋 후 검토 기준을 정할 수 있습니다."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.inspecting"
 msgstr "확인 중…"
@@ -1187,6 +1217,11 @@ msgid "panel.fileHistory.latestChanges"
 msgstr "최근 변경 {count}개"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.latestTab"
+msgstr "최근 커밋"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.branches.loading"
 msgstr "브랜치 불러오는 중…"
@@ -1240,6 +1275,11 @@ msgstr "깊이 살펴보기 위해 최대화"
 #: src/i18n/messages/panel.ts
 msgid "panel.chrome.maximizePanel"
 msgstr "패널 최대화"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstParent"
+msgstr "병합 · 첫 번째 부모"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1307,6 +1347,11 @@ msgid "diff.minimap.newViewport"
 msgstr "새 파일(변경 후) 뷰포트"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.cancelledOut"
+msgstr "새 커밋이 있지만 최종 파일 차이는 없습니다"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.find.next"
 msgstr "다음 일치 항목"
@@ -1372,6 +1417,16 @@ msgid "panel.single.noCommits"
 msgstr "조건에 맞는 커밋이 없습니다."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.unborn"
+msgstr "아직 커밋이 없습니다"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.noWork"
+msgstr "현재 변경이 없습니다"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.empty"
 msgstr "제외된 저장소가 없습니다."
@@ -1432,6 +1487,11 @@ msgid "panel.single.noMatchLimited"
 msgstr "이 범위에서 최근에 불러온 커밋 {limit}개에는 조건과 맞는 항목이 없습니다. 더 오래된 커밋은 확인하지 않았습니다."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.upToDate"
+msgstr "검토 기준 이후 새 커밋이 없습니다"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.noNewline"
 msgstr "파일 끝 줄바꿈 없음"
@@ -1475,6 +1535,11 @@ msgstr "이전 파일(변경 전) 뷰포트"
 #: src/i18n/messages/filters.ts
 msgid "filters.authors.only"
 msgstr "단독"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.startBody"
+msgstr "이후에는 {head} 다음에 추가된 커밋만 표시합니다. 이전 커밋을 읽었다는 뜻은 아닙니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1685,6 +1750,11 @@ msgstr "기준 다시 연결…"
 #: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "새로고침"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.chooseAgain"
+msgstr "현재 작업 폴더 다시 읽기"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1997,6 +2067,11 @@ msgid "panel.search.selectedRepoScopeLoading"
 msgstr "선택한 저장소 범위 (불러오는 중)"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmStart"
+msgstr "검토 기준 저장"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 #: src/i18n/messages/settings.ts
 msgid "settings.title"
@@ -2109,8 +2184,18 @@ msgstr "스테이징됨"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.currentBody"
+msgstr "스테이징된 파일, 스테이징 전 파일과 미추적 파일"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.start"
 msgstr "이 HEAD부터 검토 시작"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.startSaved"
+msgstr "검토 기준을 저장했습니다. 새 커밋이 생기면 여기에 표시됩니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -2164,6 +2249,11 @@ msgstr "저장된 기준이 현재 저장소 또는 이력과 맞지 않습니�
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.detached"
+msgstr "현재 브랜치에 연결되지 않은 상태입니다. 검토 기준을 저장하지 않고 커밋을 볼 수 있습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.differentBase"
 msgstr "저장된 확인 기준과 비교 시작점이 다릅니다. 앞선 변경이 빠질 수 있습니다."
 
@@ -2196,6 +2286,11 @@ msgstr "얕은 클론입니다. 로컬 경계 이전의 히스토리는 사용�
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeTime"
 msgstr "기간"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.retry"
+msgstr "다시 시도"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -2328,9 +2423,19 @@ msgid "update.provider.githubReleases"
 msgstr "GitHub의 검증된 gitwink 릴리스"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.current"
+msgstr "현재 변경 보기"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.chrome.viewHistory"
 msgstr "화면 이동 기록"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.latest"
+msgstr "최근 커밋 보기"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -2341,6 +2446,11 @@ msgstr "{provider} 대기 중…"
 #: src/i18n/messages/diff.ts
 msgid "diff.waitingForFile"
 msgstr "파일을 기다리는 중…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstTitle"
+msgstr "무엇을 검토할까요?"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -2361,3 +2471,8 @@ msgstr "넓게"
 #: src/i18n/messages/review.ts
 msgid "review.title"
 msgstr "작업 검토"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.firstBody"
+msgstr "변경을 먼저 살펴보고 이 브랜치의 검토 기준은 나중에 정해도 됩니다."
