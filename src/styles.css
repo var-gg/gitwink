@@ -198,6 +198,26 @@ body,
 .header-chips > * {
   min-width: 0;
 }
+/* The review action has no truncating label, unlike the filter chips.
+   Reserve its actual button width before shrinking the adjacent names. */
+.header-chips > .review-launcher {
+  display: flex;
+  flex: none;
+  position: relative;
+}
+.review-launcher [role="alert"] {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 10;
+  width: min(48vw, 22em);
+  padding: .6em;
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .18);
+}
 /* Wrapper spans around the dimmable chips (branch / time / author): made
    flex so the shrink propagates down to the chip button + its label. */
 .chip-slot {
@@ -548,6 +568,10 @@ body,
 .history-index-notice-text {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.search-window-notice {
+  flex-wrap: wrap;
 }
 
 .facet-error-retry:hover,

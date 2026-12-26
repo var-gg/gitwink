@@ -152,8 +152,8 @@ export function ReviewApp() {
   return <div className="review-shell">
     <header className="review-header">
       <div><span className="review-eyebrow">gitwink / {i18n._(m.title)}</span>
-        <h1>{snapshot?.repoName ?? request?.repoPath.split(/[\\/]/).pop() ?? "gitwink"}</h1>
-        {snapshot && <div className="review-branch">{snapshot.branch.replace(/^refs\/heads\//, "")}</div>}
+        <h1 title={snapshot?.repoName}>{snapshot?.repoName ?? request?.repoPath.split(/[\\/]/).pop() ?? "gitwink"}</h1>
+        {snapshot && <div className="review-branch" title={snapshot.branch}>{snapshot.branch.replace(/^refs\/heads\//, "")}</div>}
       </div>
       <div className="review-actions">
         <button onClick={refresh} disabled={!request || busy || invalid}>{i18n._(m.refresh)}</button>
