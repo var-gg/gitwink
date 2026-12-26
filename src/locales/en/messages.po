@@ -461,6 +461,11 @@ msgid "settings.repositories.cancelReplaceAria"
 msgstr "Cancel replacing {repo}"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.hotkey"
+msgstr "Change shortcut"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.automaticHint"
 msgstr "Check {provider} at startup and every 24 hours. A tray dot appears when an update is ready."
@@ -539,6 +544,16 @@ msgstr "Checks use {checkProvider}. Updates install in-app through {installProvi
 #: src/i18n/messages/queue.ts
 msgid "queue.how"
 msgstr "Choose a folder below to set a starting point. Only newer commits count here."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.notGit"
+msgstr "Choose a folder inside a Git working tree."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.choose"
+msgstr "Choose a repository to review"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -814,6 +829,11 @@ msgstr "Couldn't load this commit's files."
 #: src/i18n/messages/diff.ts
 msgid "diff.loadFailed"
 msgstr "Couldn't load this diff"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.pickerFailed"
+msgstr "Couldn’t open the folder picker. Paste the path instead."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -1672,6 +1692,16 @@ msgid "queue.open"
 msgstr "Open changes"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.review"
+msgstr "Open review"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.openSettings"
+msgstr "Open settings"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.openFile.action"
 msgstr "Open settings.json"
@@ -1925,6 +1955,26 @@ msgstr "Renamed from {path}"
 #: src/i18n/messages/panel.ts
 msgid "panel.single.renamesNotFollowed"
 msgstr "Renames aren't followed yet."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.againMac"
+msgstr "Reopen from the menu bar or"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.menu"
+msgstr "Reopen from the menu bar."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.againWindows"
+msgstr "Reopen from the tray icon or"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.tray"
+msgstr "Reopen from the tray icon."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
@@ -2461,6 +2511,11 @@ msgstr "This installation is managed by {provider}, which owns the final update 
 #: src/i18n/messages/panel.ts
 msgid "panel.single.coverageShallow"
 msgstr "This is a shallow clone. History before its local boundary isn't available."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.excluded"
+msgstr "This repository is excluded. Restore it in Settings to add it again."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts

@@ -461,6 +461,11 @@ msgid "settings.repositories.cancelReplaceAria"
 msgstr "{repo} の置き換えをキャンセル"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.hotkey"
+msgstr "ショートカットを変更"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.automaticHint"
 msgstr "起動時と24時間ごとに {provider} を確認します。アップデートの準備ができるとトレイにドットが表示されます。"
@@ -539,6 +544,16 @@ msgstr "アップデートの確認には {checkProvider} を使用します。{
 #: src/i18n/messages/queue.ts
 msgid "queue.how"
 msgstr "下のフォルダーを選んで起点を設定してください。その後の新しいコミットだけが対象です。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.notGit"
+msgstr "Git 作業ツリー内のフォルダを選択してください。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.choose"
+msgstr "レビューするリポジトリを選択"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -814,6 +829,11 @@ msgstr "このコミットのファイルを読み込めませんでした。"
 #: src/i18n/messages/diff.ts
 msgid "diff.loadFailed"
 msgstr "この差分を読み込めませんでした"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.pickerFailed"
+msgstr "フォルダを選択できません。パスを貼り付けてください。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -1672,6 +1692,16 @@ msgid "queue.open"
 msgstr "変更を開く"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.review"
+msgstr "レビューを開く"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.openSettings"
+msgstr "設定を開く"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.openFile.action"
 msgstr "settings.json を開く"
@@ -1925,6 +1955,26 @@ msgstr "{path} から名前を変更"
 #: src/i18n/messages/panel.ts
 msgid "panel.single.renamesNotFollowed"
 msgstr "名前の変更はまだ追跡しません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.againMac"
+msgstr "メニューバーのアイコンまたは次のキーで再表示"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.menu"
+msgstr "メニューバーのアイコンで再表示できます。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.againWindows"
+msgstr "トレイアイコンまたは次のキーで再表示"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.tray"
+msgstr "トレイアイコンで再表示できます。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
@@ -2461,6 +2511,11 @@ msgstr "このインストールは {provider} が管理し、最終更新も担
 #: src/i18n/messages/panel.ts
 msgid "panel.single.coverageShallow"
 msgstr "シャロークローンです。ローカル境界より前の履歴は利用できません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.excluded"
+msgstr "このリポジトリは除外されています。設定から復元してください。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts

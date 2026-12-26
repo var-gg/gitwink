@@ -5,6 +5,8 @@ import { setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PanelViews, ReviewQueue } from "./ReviewQueue";
+import { PanelIntroduction, displayShortcut } from "./PanelIntroduction";
+import { usePanelIntroduction } from "../../hooks/usePanelIntroduction";
 import { useReviewQueue } from "../../hooks/useReviewQueue";
 import { queueRepos, type QueueRow, type QueueState } from "../../lib/review/queue";
 import type { Repo } from "../../types";
@@ -12,6 +14,7 @@ import type { Repo } from "../../types";
 const bridge = vi.hoisted(() => ({
   handlers: new Map<string, (payload: unknown) => void>(),
   request: vi.fn(), release: vi.fn(), open: vi.fn(),
+  ready: vi.fn(), ack: vi.fn(), seen: vi.fn(), settings: vi.fn(),
 }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: async (event: string, fn: (event: { payload: unknown }) => void) => {
@@ -31,6 +34,9 @@ vi.mock("../../lib/ipc", () => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (name: string, args: unknown) => {
+    if (name === "panel_ready") return bridge.ready();
+    if (name === "acknowledge_panel_intro") return bridge.ack(args);
+    if (name === "open_settings_window") return bridge.settings();
     if (name === "request_review_queue") return bridge.request(args);
     if (name === "release_review_queue") return bridge.release(args);
     if (name === "open_review") return bridge.open(args);
@@ -163,4 +169,106 @@ it("never claims completion on a failed or stalled direct drive check", async ()
   await act(async () => vi.advanceTimersByTimeAsync(8100).then(() => {}));
   expect(find("[role=alert]").textContent).toContain("unchanged");
   expect(find(".queue-summary").textContent).toContain("1 to check");
+});
+
+function FirstPanel({ visible, scope }: { visible: boolean; scope: Repo[] }) {
+  const intro = usePanelIntroduction(bridge.seen);
+  return <>
+    {visible && intro.offer && <PanelIntroduction {...intro.offer} key={intro.offer.token}
+      repos={scope} onDismiss={intro.dismiss} onPainted={intro.painted} />}
+    {intro.allowSearchTip && <span>search tip</span>}
+  </>;
+}
+
+const firstRender = (visible: boolean, scope = repos) => act(async () =>
+  root.render(<I18nProvider i18n={i18n}><FirstPanel visible={visible} scope={scope} /></I18nProvider>));
+const offer = (token: number, shortcut: string | null = null) => ({
+  token, revision: token, pending: true, shortcut,
+});
+function observePaint() {
+  let update: (isIntersecting: boolean) => void;
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      update = isIntersecting => callback([{ isIntersecting }]);
+    }
+    observe(el: HTMLElement) {
+      el.getBoundingClientRect = () => new DOMRect(0, 0, 160, 40);
+    }
+    disconnect() {}
+  });
+  return (visible: boolean) => act(async () => {
+    update(visible);
+    await vi.advanceTimersByTimeAsync(50);
+  });
+}
+
+it("consumes only a painted visible offer and retries failed storage on a new summon", async () => {
+  const paint = observePaint();
+  bridge.ready.mockResolvedValue(offer(2, "CmdOrCtrl+Shift+G"));
+  bridge.ack.mockRejectedValueOnce(new Error("disk")).mockResolvedValueOnce(true);
+  await firstRender(false);
+  expect(bridge.ready).toHaveBeenCalledTimes(1);
+  expect(bridge.ack).not.toHaveBeenCalled();
+  expect(bridge.request).not.toHaveBeenCalled();
+  await firstRender(true);
+  expect(host.textContent).not.toContain("search tip");
+  expect(find("kbd").textContent).toBe("Ctrl + Shift + G");
+  expect(displayShortcut("CmdOrCtrl+Shift+G", true)).toBe("⌘ + Shift + G");
+  expect(displayShortcut("Super+Alt+J", true)).toBe("⌘ + ⌥ + J");
+  await paint(false);
+  expect(bridge.ack).not.toHaveBeenCalled();
+  await paint(true);
+  expect(bridge.ack).toHaveBeenCalledWith({token: 2});
+  expect(bridge.seen).not.toHaveBeenCalled();
+  await click(".intro-dismiss");
+  expect(bridge.ack).toHaveBeenCalledTimes(1);
+  expect(find(".panel-intro")).toBeNull();
+  await act(async () => bridge.handlers.get("panel://introduction")!(offer(4)));
+  expect(find("kbd")).toBeNull();
+  await click(".intro-hint .intro-link");
+  expect(bridge.settings).toHaveBeenCalledOnce();
+  await paint(true);
+  expect(bridge.ack).toHaveBeenLastCalledWith({token: 4});
+  expect(bridge.seen).toHaveBeenCalledOnce();
+});
+
+it("a newer control or hide cancels the hint even when ready resolves later", async () => {
+  observePaint();
+  let ready!: (value: unknown) => void;
+  bridge.ready.mockReturnValue(new Promise(resolve => { ready = resolve; }));
+  await firstRender(true);
+  await act(async () => {
+    bridge.handlers.get("panel://introduction")!({ ...offer(4), token: null });
+    ready(offer(2));
+  });
+  expect(find(".panel-intro")).toBeNull();
+  expect(bridge.ack).not.toHaveBeenCalled();
+  expect(bridge.request).not.toHaveBeenCalled();
+});
+
+it("asks before choosing between namesakes, inspects only the choice and keeps the focused checkout", async () => {
+  observePaint();
+  bridge.ready.mockResolvedValue(offer(3));
+  await firstRender(true);
+  expect(bridge.request).not.toHaveBeenCalled();
+  const picker = host.querySelector("select")!;
+  expect(picker.value).toBe("");
+  expect(picker.textContent).toContain("orbit · two");
+  await act(async () => {
+    picker.value = paths[1];
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(bridge.request).toHaveBeenCalledWith(expect.objectContaining({ paths: [paths[1]] }));
+  expect(find(".intro-caption").textContent).toContain("commit 1");
+  await click(".intro-target button");
+  expect(bridge.open).toHaveBeenCalledWith({ request: {
+    kind: "fromQueue", repoPath: paths[1], target: row(1, "missing").target, worktree: false,
+  } });
+  await firstRender(true, [repos[0]]);
+  const button = find(".intro-target button");
+  await act(async () => button.focus());
+  await firstRender(true, [...repos].reverse());
+  expect(document.activeElement).toBe(button);
+  expect(host.querySelector("select")!.value).toBe(paths[0]);
+  expect(bridge.request).toHaveBeenCalledTimes(2);
 });

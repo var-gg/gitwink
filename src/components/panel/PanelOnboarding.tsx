@@ -1,4 +1,7 @@
 import { useLingui } from "@lingui/react";
+import { invoke } from "@tauri-apps/api/core";
+import type { IntakeError } from "../../hooks/useRepositoryIntake";
+import { onboardingMessages } from "../../i18n/messages/onboarding";
 
 import { panelMessages as m } from "../../i18n/messages/panel";
 
@@ -26,9 +29,30 @@ export function FirstRunTip({ onDismiss }: FirstRunTipProps) {
   );
 }
 
-interface EmptyDropPanelProps {
+interface ErrorProps {
+  addError: IntakeError | null;
+  clearAddError: () => void;
+}
+
+function FolderError({ addError, clearAddError, footer }: ErrorProps & { footer?: boolean }) {
+  const { i18n } = useLingui();
+  if (!addError) return null;
+  return <div className={footer ? "panel-footer-hint-error" : "empty-drop-error"}
+    role="status" title={addError.message}>
+    {addError.message}
+    {addError.excluded && <>
+      {" "}<button type="button" className="intro-link"
+        onClick={() => void invoke("open_settings_window").then(clearAddError)}>
+        {i18n._(onboardingMessages.openSettings)}
+      </button>
+      <button className="firstrun-tip-dismiss" aria-label={i18n._(m.dismissTip)}
+        onClick={clearAddError}>✕</button>
+    </>}
+  </div>;
+}
+
+interface EmptyDropPanelProps extends ErrorProps {
   scanning: boolean;
-  addError: string | null;
   onBrowse: () => void;
   onPaste: () => void;
   pasteShortcut: string;
@@ -40,6 +64,7 @@ interface EmptyDropPanelProps {
 export function EmptyDropPanel({
   scanning,
   addError,
+  clearAddError,
   onBrowse,
   onPaste,
   pasteShortcut,
@@ -68,16 +93,15 @@ export function EmptyDropPanel({
           pasting={pasting}
         />
       </div>
-      {scanning && (
-        <div className="empty-drop-status">{i18n._(m.scanningRepos)}</div>
+      {scanning && !addError && (
+        <div className="empty-drop-status" role="status">{i18n._(m.scanningRepos)}</div>
       )}
-      {addError && <div className="empty-drop-error">{addError}</div>}
+      <FolderError addError={addError} clearAddError={clearAddError} />
     </div>
   );
 }
 
-interface PanelFooterProps {
-  addError: string | null;
+interface PanelFooterProps extends ErrorProps {
   onAddRepo: () => void;
   onPaste: () => void;
   pasteShortcut: string;
@@ -119,6 +143,7 @@ export function PasteRepoButton({
 
 export function PanelFooter({
   addError,
+  clearAddError,
   onAddRepo,
   onPaste,
   pasteShortcut,
@@ -138,11 +163,7 @@ export function PanelFooter({
           pasting={pasting}
         />
       </div>
-      {addError && (
-        <div className="panel-footer-hint-error" role="status" title={addError}>
-          {addError}
-        </div>
-      )}
+      <FolderError footer addError={addError} clearAddError={clearAddError} />
     </div>
   );
 }

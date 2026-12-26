@@ -225,7 +225,8 @@ describe("repository paste affordance", () => {
   it("announces an intake error on its own footer row", () => {
     const markup = renderLocalized(
       <PanelFooter
-        addError="Clipboard has no absolute path"
+        addError={{ message: "Clipboard has no absolute path", excluded: false }}
+        clearAddError={noop}
         onAddRepo={noop}
         onPaste={noop}
         pasteShortcut="Ctrl+V"
@@ -235,5 +236,15 @@ describe("repository paste affordance", () => {
     expect(markup).toContain('class="panel-footer-actions"');
     expect(markup).toContain('class="panel-footer-hint-error" role="status"');
     expect(markup).toContain("Clipboard has no absolute path");
+    expect(markup).not.toContain("Open settings");
+  });
+
+  it("keeps excluded folders behind an explicit restoration in Settings", () => {
+    const markup = renderLocalized(
+      <PanelFooter addError={{ message: "Excluded", excluded: true }} clearAddError={noop}
+        onAddRepo={noop} onPaste={noop} pasteShortcut="Ctrl+V" pasting={false} />,
+    );
+    expect(markup).toContain("Open settings");
+    expect(markup).toContain("Dismiss tip");
   });
 });

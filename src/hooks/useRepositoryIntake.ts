@@ -12,6 +12,12 @@ import {
   repositoryPasteShortcut,
 } from "../lib/repositoryPathPaste";
 import { panelMessages } from "../i18n/messages/panel";
+import { onboardingMessages } from "../i18n/messages/onboarding";
+
+export interface IntakeError {
+  message: string;
+  excluded: boolean;
+}
 
 interface RepositoryIntakeOptions {
   emptyState: boolean;
@@ -27,7 +33,7 @@ export function useRepositoryIntake({
   dispatchCatalog,
 }: RepositoryIntakeOptions) {
   const { i18n } = useLingui();
-  const [addError, setAddError] = useState<string | null>(null);
+  const [addError, setAddError] = useState<IntakeError | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pasting, setPasting] = useState(false);
   const [pasteShortcut] = useState(() => repositoryPasteShortcut());
@@ -46,12 +52,20 @@ export function useRepositoryIntake({
     if (errorTimerRef.current != null) {
       window.clearTimeout(errorTimerRef.current);
     }
-    setAddError(message);
+    if (message === "Repository is excluded; restore it in Settings" ||
+        message === "Repository became excluded during discovery") {
+      setAddError({ message: i18n._(onboardingMessages.excluded), excluded: true });
+      return;
+    }
+    setAddError({
+      message: message === "Not a Git working tree" ? i18n._(onboardingMessages.notGit) : message,
+      excluded: false,
+    });
     errorTimerRef.current = window.setTimeout(() => {
       errorTimerRef.current = null;
       setAddError(null);
     }, 4_000);
-  }, []);
+  }, [i18n]);
 
   useEffect(
     () => () => {
@@ -104,11 +118,12 @@ export function useRepositoryIntake({
   }, [emptyState, dialogOpen]);
 
   const browse = useCallback(async () => {
+    const previous = document.activeElement;
     setDialogOpen(true);
     // Push sticky synchronously: the native picker can steal focus before the
     // effect above runs, which would otherwise hide the panel mid-flow.
-    await setPanelSticky(true);
     try {
+      await setPanelSticky(true);
       const selected = await open({
         directory: true,
         multiple: true,
@@ -117,23 +132,30 @@ export function useRepositoryIntake({
       if (!selected) return;
       await addPaths(Array.isArray(selected) ? selected : [selected]);
     } catch {
-      // Drop/paste remain available if the platform picker cannot open.
+      showAddError(i18n._(onboardingMessages.pickerFailed));
     } finally {
       setDialogOpen(false);
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        const anchor = previous instanceof HTMLElement && previous.isConnected ? previous
+          : document.querySelector<HTMLElement>(".intro-review select, .intro-target button, .panel-footer-actions button, .empty-drop-btn");
+        anchor?.focus();
+      });
     }
-  }, [addPaths, i18n]);
+  }, [addPaths, i18n, showAddError]);
 
   useEffect(() => {
     let unlisten: UnlistenFn | undefined;
+    let disposed = false;
     void getCurrentWindow()
       .listen<{ type: string; paths?: string[] }>("tauri://drag-drop", (event) => {
         if (event.payload.type !== "drop") return;
         void addPaths(event.payload.paths ?? []);
       })
       .then((stop) => {
-        unlisten = stop;
+        if (disposed) stop(); else unlisten = stop;
       });
-    return () => unlisten?.();
+    return () => { disposed = true; unlisten?.(); };
   }, [addPaths]);
 
   useEffect(() => {
@@ -176,5 +198,5 @@ export function useRepositoryIntake({
     }
   }, [addPaths, i18n, showAddError]);
 
-  return { addError, browse, pasteFromClipboard, pasteShortcut, pasting };
+  return { addError, clearAddError, browse, pasteFromClipboard, pasteShortcut, pasting };
 }

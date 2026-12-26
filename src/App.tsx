@@ -2,6 +2,8 @@ import { openReview } from "./lib/review/ipc";
 import { queueRepos, type QueueScope } from "./lib/review/queue";
 import { useReviewQueue } from "./hooks/useReviewQueue";
 import { PanelViews, ReviewQueue } from "./components/panel/ReviewQueue";
+import { PanelIntroduction } from "./components/panel/PanelIntroduction";
+import { usePanelIntroduction } from "./hooks/usePanelIntroduction";
 import {
   useCallback,
   useEffect,
@@ -420,6 +422,7 @@ function App() {
   const panelWindow = usePanelWindowState();
   const panelViewport = usePanelViewportClass();
   const panelVisible = usePanelVisibility();
+  const intro = usePanelIntroduction(dismissFirstRunTip);
   // Keep the timeline's lenses, history and selection intact. This scope is
   // deliberately ephemeral, and is only copied when the queue is requested.
   const [queueScope, setQueueScope] = useState<QueueScope | null>(null);
@@ -504,6 +507,7 @@ function App() {
   const emptyState = allRepos.length === 0 && !singleMode;
   const {
     addError,
+    clearAddError,
     browse: browseForRepo,
     pasteFromClipboard,
     pasteShortcut,
@@ -2076,13 +2080,18 @@ function App() {
         onDismissControlNotice={() => setControlNotice(null)}
       />
       <section className="panel-body">
-        {!queueOpen && !firstRunTipSeen && !searching && !fileHistory && allRepos.length > 0 && (
+        {panelVisible && intro.offer && !queueOpen && !searchOpen && !fileHistory && !updateModal && (
+          <PanelIntroduction key={intro.offer.token} {...intro.offer} repos={allRepos}
+            onPainted={intro.painted} onDismiss={intro.dismiss} />
+        )}
+        {intro.allowSearchTip && !queueOpen && !firstRunTipSeen && !searching && !fileHistory && allRepos.length > 0 && (
           <FirstRunTip onDismiss={dismissFirstRunTip} />
         )}
         {allRepos.length === 0 && !singleMode ? (
           <EmptyDropPanel
             scanning={scanning}
             addError={addError}
+            clearAddError={clearAddError}
             onBrowse={() => void browseForRepo()}
             onPaste={() => void pasteFromClipboard()}
             pasteShortcut={pasteShortcut}
@@ -2202,6 +2211,7 @@ function App() {
         {allRepos.length > 0 && (
           <PanelFooter
             addError={addError}
+            clearAddError={clearAddError}
             onAddRepo={() => void browseForRepo()}
             onPaste={() => void pasteFromClipboard()}
             pasteShortcut={pasteShortcut}

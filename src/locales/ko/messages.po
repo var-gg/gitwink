@@ -461,6 +461,11 @@ msgid "settings.repositories.cancelReplaceAria"
 msgstr "{repo} 교체 취소"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.hotkey"
+msgstr "단축키 변경"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.automaticHint"
 msgstr "시작할 때와 24시간마다 {provider}에서 확인합니다. 업데이트가 준비되면 트레이 아이콘에 점이 표시됩니다."
@@ -539,6 +544,16 @@ msgstr "업데이트 확인은 {checkProvider}에서 수행합니다. {installPr
 #: src/i18n/messages/queue.ts
 msgid "queue.how"
 msgstr "아래에서 폴더를 골라 검토 기준을 정하세요. 그 뒤의 새 커밋만 셉니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.notGit"
+msgstr "Git 저장소 폴더나 그 안의 폴더를 선택하세요."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.choose"
+msgstr "검토할 저장소 선택"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -814,6 +829,11 @@ msgstr "이 커밋의 파일을 불러오지 못했습니다."
 #: src/i18n/messages/diff.ts
 msgid "diff.loadFailed"
 msgstr "이 diff를 불러오지 못했습니다"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.pickerFailed"
+msgstr "폴더 선택 창을 열 수 없어요. 경로를 붙여 넣으세요."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -1672,6 +1692,16 @@ msgid "queue.open"
 msgstr "변경 열기"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.review"
+msgstr "검토 열기"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.openSettings"
+msgstr "설정 열기"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.openFile.action"
 msgstr "settings.json 열기"
@@ -1925,6 +1955,26 @@ msgstr "{path}에서 이름 변경"
 #: src/i18n/messages/panel.ts
 msgid "panel.single.renamesNotFollowed"
 msgstr "이름 변경 추적은 아직 지원하지 않습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.againMac"
+msgstr "다시 열려면 메뉴 막대 아이콘 또는"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.menu"
+msgstr "메뉴 막대 아이콘으로 다시 열 수 있어요."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.againWindows"
+msgstr "다시 열려면 트레이 아이콘 또는"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.tray"
+msgstr "트레이 아이콘으로 다시 열 수 있어요."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
@@ -2461,6 +2511,11 @@ msgstr "이 설치는 {provider}에서 관리하며 최종 업데이트 단계�
 #: src/i18n/messages/panel.ts
 msgid "panel.single.coverageShallow"
 msgstr "얕은 클론입니다. 로컬 경계 이전의 히스토리는 사용할 수 없습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/onboarding.ts
+msgid "onboarding.excluded"
+msgstr "제외한 저장소입니다. 설정에서 직접 복원하세요."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
