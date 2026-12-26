@@ -14,6 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+cc = "1"
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
@@ -42,6 +43,7 @@ sys-locale = "0.3"
 # MSIX build. Keep this target-scoped so macOS builds do not pull WinRT APIs.
 windows = { version = "0.61", features = [
     "ApplicationModel",
+    "ApplicationModel_Activation",
     "Foundation",
     "Foundation_Collections",
     "Services_Store",

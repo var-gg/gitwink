@@ -1475,6 +1475,7 @@ version = "0.13.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
+ "cc",
  "git2",
  "ignore",
  "libc",

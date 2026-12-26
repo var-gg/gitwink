@@ -41,6 +41,7 @@ mod history_query;
 mod history_schema;
 mod history_store;
 mod locale;
+mod onboarding;
 mod panel_geometry;
 mod panel_window_state;
 mod repo_exclusions;
@@ -55,7 +56,11 @@ const BLUR_DEBOUNCE_MS: u64 = 80;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    onboarding::observe();
     tauri::Builder::default()
+        .manage(onboarding::restart_env())
+        .manage(onboarding::Introduction::default())
+        .manage(control::PendingControl::default())
         // FIRST plugin: a second launch of the hidden tray app is the user
         // LOOKING for the window — summon the existing panel instead of
         // spawning a duplicate instance (second tray icon, silently-dead
@@ -64,8 +69,9 @@ pub fn run() {
             // A normal second launch still means "summon gitwink". A control
             // launch carries a typed show request; its resolver owns focus and
             // queues the exact target for the persistent panel webview.
-            if !control::accept_app_argv(app, args, cwd) {
-                window::show_panel(app);
+            let ordinary = onboarding::should_summon_again(&args);
+            if !control::accept_app_argv(app, args, cwd) && ordinary {
+                window::summon_panel(app);
             }
         }))
         .plugin(tauri_plugin_opener::init())
@@ -90,8 +96,8 @@ pub fn run() {
                 app.set_activation_policy(ActivationPolicy::Accessory);
             }
 
+            onboarding::prepare(app.handle());
             app.manage(commands::PendingDiff::default());
-            app.manage(control::PendingControl::default());
             app.manage(commands::PanelSticky::default());
             app.manage(commands::PanelPinned::default());
             let saved_panel_maximized = settings::load(app.handle())
@@ -277,13 +283,16 @@ pub fn run() {
                 .panel_hotkey
                 .filter(|s| !s.trim().is_empty())
                 .unwrap_or_else(|| settings::DEFAULT_PANEL_HOTKEY.to_string());
-            match hotkey_spec.parse::<Shortcut>() {
+            let registered = match hotkey_spec.parse::<Shortcut>() {
                 Ok(panel_shortcut) => {
                     if let Err(e) = app.global_shortcut().register(panel_shortcut) {
                         eprintln!(
                             "gitwink: failed to register global hotkey {hotkey_spec:?} ({e}); \
                              the tray icon still works as a fallback"
                         );
+                        None
+                    } else {
+                        Some(hotkey_spec)
                     }
                 }
                 Err(e) => {
@@ -292,11 +301,12 @@ pub fn run() {
                          using fallback {default:?}",
                         default = settings::DEFAULT_PANEL_HOTKEY
                     );
-                    if let Ok(fallback) = settings::DEFAULT_PANEL_HOTKEY.parse::<Shortcut>() {
-                        let _ = app.global_shortcut().register(fallback);
-                    }
+                    settings::DEFAULT_PANEL_HOTKEY.parse::<Shortcut>().ok()
+                        .filter(|fallback| app.global_shortcut().register(*fallback).is_ok())
+                        .map(|_| settings::DEFAULT_PANEL_HOTKEY.to_string())
                 }
-            }
+            };
+            onboarding::set_shortcut(app.handle(), registered);
 
             // Best-effort LRU GC of the diff cache on startup. Off the main
             // thread; ignore errors (cache may not exist yet on first run).
@@ -421,6 +431,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            onboarding::panel_ready,
+            onboarding::acknowledge_panel_intro,
             commands::ping,
             commands::list_repos,
             commands::discover_repos,
@@ -501,6 +513,12 @@ pub fn run() {
             commands::open_settings_file,
             commands::set_live_settings,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { has_visible_windows: false, .. } = _event {
+                window::summon_panel(_app);
+            }
+        });
 }

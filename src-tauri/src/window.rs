@@ -37,28 +37,45 @@ pub fn toggle_panel(app: &AppHandle) {
     let focused = window.is_focused().unwrap_or(false);
     match panel_toggle_intent(visible, focused) {
         PanelToggleIntent::Hide => hide_panel(app),
-        PanelToggleIntent::Surface => surface_panel(app, &window, !visible),
+        PanelToggleIntent::Surface => summon_panel(app),
     }
 }
 
 pub fn hide_panel(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(PANEL_LABEL) {
         if window.hide().is_ok() {
+            crate::onboarding::interrupt(app);
             let _ = window.emit("panel://visibility", false);
         }
     }
 }
 
-pub(crate) fn reveal_panel(window: &WebviewWindow) {
+pub(crate) fn reveal_panel(window: &WebviewWindow) -> bool {
     if window.show().is_ok() {
         let _ = window.emit("panel://visibility", true);
+        return true;
     }
+    false
+}
+
+/// The tray, registered shortcut and ordinary second launch are explicit
+/// summons. Only these and a confirmed first launch may present a hint.
+pub fn summon_panel(app: &AppHandle) {
+    let ticket = crate::onboarding::interrupt(app);
+    let Some(window) = app.get_webview_window(PANEL_LABEL) else {
+        return;
+    };
+    let reposition = !window.is_visible().unwrap_or(false);
+    let shown = surface_panel(app, &window, reposition);
+    crate::onboarding::summoned(app, ticket, shown);
 }
 
 /// Unconditionally show + focus the panel. Unlike `toggle_panel` this
 /// never hides — used by the updater flow to surface the update modal
 /// regardless of the panel's current visibility.
 pub fn show_panel(app: &AppHandle) {
+    // A control target (including errors) or update dialog takes priority.
+    crate::onboarding::interrupt(app);
     let Some(window) = app.get_webview_window(PANEL_LABEL) else {
         return;
     };
@@ -66,12 +83,14 @@ pub fn show_panel(app: &AppHandle) {
     surface_panel(app, &window, reposition);
 }
 
-fn surface_panel(app: &AppHandle, window: &WebviewWindow, reposition: bool) {
+fn surface_panel(app: &AppHandle, window: &WebviewWindow, reposition: bool) -> bool {
     if reposition {
         position_panel(window);
     }
     let _ = window.unminimize();
-    reveal_panel(window);
+    if !reveal_panel(window) {
+        return false;
+    }
     // Apply stacking after the native window is visible. Settings/diff,
     // maximize and pin state still decide whether topmost is appropriate.
     assert_panel_always_on_top(app);
@@ -83,6 +102,7 @@ fn surface_panel(app: &AppHandle, window: &WebviewWindow, reposition: bool) {
     // The webview is only un-hidden on show, never re-created, so nudge the
     // frontend to re-pull commits that a watcher may have missed as well.
     let _ = window.emit("panel://shown", ());
+    true
 }
 
 const SETTINGS_LABEL: &str = "settings";

@@ -1580,10 +1580,12 @@ pub fn set_panel_hotkey(app: AppHandle, spec: String) -> Result<(), String> {
         .map_err(|e| format!("Not a valid shortcut: {e}"))?;
 
     let gs = app.global_shortcut();
+    let previous = crate::onboarding::registered(&app);
     // gitwink only ever holds one global shortcut — drop it wholesale.
     let _ = gs.unregister_all();
     match gs.register(new_shortcut) {
         Ok(()) => {
+            crate::onboarding::set_shortcut(&app, Some(trimmed.to_string()));
             settings::save_panel_hotkey(&app, Some(trimmed.to_string()));
             if let Some(live) = app.try_state::<LiveSettings>() {
                 live.with_mut(|s| s.panel_hotkey = Some(trimmed.to_string()));
@@ -1591,14 +1593,12 @@ pub fn set_panel_hotkey(app: AppHandle, spec: String) -> Result<(), String> {
             Ok(())
         }
         Err(e) => {
-            // Re-bind the previous spec so the user is never left hotkey-less.
-            let prev = settings::load(&app)
-                .panel_hotkey
-                .filter(|h| !h.trim().is_empty())
-                .unwrap_or_else(|| settings::DEFAULT_PANEL_HOTKEY.to_string());
-            if let Ok(s) = prev.parse::<Shortcut>() {
-                let _ = gs.register(s);
-            }
+            // Restore the actual previous registration, including the
+            // default fallback for malformed user-supplied settings.
+            let restored = previous.filter(|spec| {
+                spec.parse::<Shortcut>().is_ok_and(|key| gs.register(key).is_ok())
+            });
+            crate::onboarding::set_shortcut(&app, restored);
             Err(format!("Couldn't bind {trimmed} — {e}"))
         }
     }

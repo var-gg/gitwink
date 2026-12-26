@@ -9,6 +9,10 @@ use tauri::{AppHandle, Manager};
 
 use crate::locale::LocalePreference;
 
+#[cfg(test)]
+#[path = "settings_intro_tests.rs"]
+mod intro_tests;
+
 /// Serializes every settings round-trip (load → mutate → save) across the
 /// process. Writers run on at least four independent threads — the panel
 /// move-debounce thread, the diff-window persist threads, sync IPC
@@ -39,6 +43,10 @@ pub enum UpdateCheckMode {
 
 #[derive(Debug, Default, Serialize, Deserialize, Clone)]
 pub struct Settings {
+    /// Only a genuinely new profile opts in. Missing (upgraded), unknown and
+    /// acknowledged states never trigger a first-launch show.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel_intro_v1: Option<String>,
     pub panel_position: Option<PanelPosition>,
     /// Preferred panel client size at gitwink UI scale 100%. Kept separate
     /// from OS DPI and the actual monitor-clamped allocation so moving to a
@@ -217,6 +225,10 @@ fn load_for_update(app: &AppHandle) -> Result<Settings> {
 
 fn save_unlocked(app: &AppHandle, settings: &Settings) -> Result<()> {
     let path = settings_path(app)?;
+    save_file(&path, settings)
+}
+
+fn save_file(path: &std::path::Path, settings: &impl Serialize) -> Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).with_context(|| format!("mkdir {}", parent.display()))?;
     }
@@ -237,6 +249,54 @@ fn save_unlocked(app: &AppHandle, settings: &Settings) -> Result<()> {
     fs::rename(&tmp, &path)
         .with_context(|| format!("rename {} over {}", tmp.display(), path.display()))?;
     Ok(())
+}
+
+// Called before opening the catalog or starting any settings writers. A
+// read/parse failure must never be interpreted as an empty installation.
+pub(crate) fn prepare_panel_intro(app: &AppHandle) -> Result<bool> {
+    let _guard = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
+    let path = settings_path(app)?;
+    let review = app.path().app_data_dir()?.join("review.sqlite");
+    prepare_intro_file(&path, &review)
+}
+
+fn prepare_intro_file(path: &std::path::Path, review: &std::path::Path) -> Result<bool> {
+    if path.try_exists()? {
+        let profile: Settings = serde_json::from_slice(&fs::read(path)?)?;
+        return Ok(profile.panel_intro_v1.as_deref() == Some("pending"));
+    }
+    for previous in [
+        path.with_extension("json.bak"),
+        path.with_extension("json.tmp"),
+        path.with_file_name("cache.db"),
+        review.to_path_buf(),
+    ] {
+        if previous.try_exists()? {
+            return Ok(false);
+        }
+    }
+    // Save the invitation even on a background/control start. The cache
+    // created later today must not turn that installation into an upgrade.
+    let profile = Settings {
+        panel_intro_v1: Some("pending".into()),
+        ..Settings::default()
+    };
+    save_file(path, &profile)?;
+    Ok(true)
+}
+
+pub(crate) fn acknowledge_panel_intro(app: &AppHandle) -> Result<()> {
+    let _guard = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
+    acknowledge_intro_file(&settings_path(app)?)
+}
+
+fn acknowledge_intro_file(path: &std::path::Path) -> Result<()> {
+    // Re-read under the same lock as ordinary settings writes. Do not
+    // recreate a deleted profile or replace broken/forward-compatible data.
+    let mut current: serde_json::Value = serde_json::from_slice(&fs::read(path)?)?;
+    anyhow::ensure!(current["panel_intro_v1"] == "pending", "no pending introduction");
+    current["panel_intro_v1"] = "seen".into();
+    save_file(path, &current)
 }
 
 /// The one mutation path: lock → load → mutate → atomic save. Every
