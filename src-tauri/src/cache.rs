@@ -159,6 +159,13 @@ pub fn open(app: &AppHandle) -> Result<Connection> {
     Ok(conn)
 }
 
+#[cfg(test)]
+pub(crate) fn migrated_test_db() -> Connection {
+    let mut conn = Connection::open_in_memory().unwrap();
+    migrate(&mut conn).unwrap();
+    conn
+}
+
 /// One-time-per-process schema setup: tables, idempotent ALTERs, the
 /// user_version-gated `commits` rebuild, and the Windows UNC dedup pass.
 /// Concurrent first opens may both run this — every step is idempotent and

@@ -682,26 +682,10 @@ fn run_pipeline_sync(
         }
     }
 
-    // Tier 4: learned roots from previous runs. Read-only here; the
-    // learning loop happens after we validate.
-    let learned_roots = load_learned_roots(conn)?;
-    for root in &learned_roots {
-        if cancel.is_cancelled() {
-            return Ok((candidates.len(), 0));
-        }
-        if !root.root_path.is_dir() {
-            continue;
-        }
-        let mut acc: Vec<PathBuf> = Vec::new();
-        discovery::scan_path(&root.root_path, |p| acc.push(p));
-        for p in acc {
-            candidates.push(Candidate {
-                path: p,
-                source: DiscoverySource::FsWalk,
-                confidence: 55,
-                raw_hint: Some(format!("learned:{}", root.root_path.display())),
-            });
-        }
+    // Tier 4: learned roots from previous runs.
+    scan_learned_roots(conn, &cancel, &mut candidates)?;
+    if cancel.is_cancelled() {
+        return Ok((candidates.len(), 0));
     }
 
     // Tier 5: default filesystem fallback. Heavy — only on first run.
@@ -1141,8 +1125,6 @@ fn record_path_alias(
 #[derive(Debug, Clone)]
 struct LearnedRoot {
     root_path: PathBuf,
-    #[allow(dead_code)]
-    score: f64,
     max_depth: usize,
     entry_budget: usize,
 }
@@ -1285,15 +1267,69 @@ fn upsert_discovery_root(
     Ok(())
 }
 
+fn scan_learned_roots(
+    conn: &mut Connection,
+    cancel: &CancellationToken,
+    candidates: &mut Vec<Candidate>,
+) -> Result<()> {
+    let roots = load_learned_roots(conn)?;
+    if roots.is_empty() {
+        return Ok(());
+    }
+    for root in &roots {
+        discovery::scan_learned_path(
+            &root.root_path,
+            root.max_depth,
+            root.entry_budget,
+            cancel,
+            |path| {
+                candidates.push(Candidate {
+                    path,
+                    source: DiscoverySource::FsWalk,
+                    confidence: 55,
+                    raw_hint: Some(format!("learned:{}", root.root_path.display())),
+                })
+            },
+        );
+        if cancel.is_cancelled() {
+            // The caller discards candidates from a cancelled sweep.
+            return Ok(());
+        }
+    }
+    // Record attempts, including unavailable roots, so a disconnected drive
+    // cannot permanently occupy the front of the queue. Do not hold a write
+    // transaction across filesystem calls. last_scan_at is a millisecond
+    // timestamp with a monotonic tie-break for back-to-back scans. Cooldowns
+    // continue to use wall-clock seconds.
+    let now_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let stamp: i64 = tx.query_row(
+        "SELECT MAX(?1, COALESCE(MAX(last_scan_at), 0) + 1) FROM discovery_roots",
+        [now_ms],
+        |row| row.get(0),
+    )?;
+    for root in roots {
+        tx.execute(
+            "UPDATE discovery_roots SET last_scan_at = ?1 WHERE root_path = ?2 AND enabled = 1",
+            params![stamp, root.root_path.to_string_lossy()],
+        )?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 fn load_learned_roots(conn: &Connection) -> Result<Vec<LearnedRoot>> {
     let now = unix_now();
     let mut stmt = conn.prepare(
         r#"
-        SELECT root_path, score, max_depth, entry_budget
+        SELECT root_path, max_depth, entry_budget
         FROM discovery_roots
         WHERE enabled = 1
           AND (cooldown_until IS NULL OR cooldown_until <= ?1)
-        ORDER BY score DESC, last_scan_at ASC NULLS FIRST
+        ORDER BY last_scan_at ASC NULLS FIRST, score DESC, root_path
         LIMIT 32
         "#,
     )?;
@@ -1302,9 +1338,8 @@ fn load_learned_roots(conn: &Connection) -> Result<Vec<LearnedRoot>> {
             let path: String = row.get(0)?;
             Ok(LearnedRoot {
                 root_path: PathBuf::from(path),
-                score: row.get(1)?,
-                max_depth: row.get::<_, i64>(2)? as usize,
-                entry_budget: row.get::<_, i64>(3)? as usize,
+                max_depth: row.get::<_, i64>(1)?.max(0) as usize,
+                entry_budget: row.get::<_, i64>(2)?.clamp(0, 5_000) as usize,
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -1789,6 +1824,71 @@ mod tests {
         // Legitimate dev paths pass through
         assert!(is_safe_learning_root(Path::new("C:\\k2\\keymall")));
         assert!(is_safe_learning_root(Path::new("/Users/me/code")));
+    }
+
+    #[test]
+    fn learned_roots_rotate_without_escaping_their_limits() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut db = cache::migrated_test_db();
+        let root = |i| temp.path().join(format!("area-{i:02}"));
+        let tx = db.transaction().unwrap();
+        for i in 0..50 {
+            let path = root(i);
+            std::fs::create_dir_all(&path).unwrap();
+            let row = DiscoveryRootRow {
+                kind: LearnedKind::IdeParent,
+                root_path: path,
+                score: if i < 32 { 0.9 } else { 0.6 },
+                max_depth: 3,
+                entry_budget: 50,
+            };
+            upsert_discovery_root(&tx, &row, "test", unix_now()).unwrap();
+        }
+        tx.execute(
+            "UPDATE discovery_roots SET enabled=0 WHERE root_path=?1",
+            [root(48).to_string_lossy()],
+        )
+        .unwrap();
+        tx.execute(
+            "UPDATE discovery_roots SET cooldown_until=?2 WHERE root_path=?1",
+            params![root(49).to_string_lossy(), unix_now() + 3600],
+        )
+        .unwrap();
+        tx.commit().unwrap();
+
+        let eligible = root(47).join("new");
+        let deep = root(0).join("d1/d2/d3/d4/too-deep");
+        for dir in [&eligible, &deep] {
+            git2::Repository::init(dir).unwrap();
+        }
+        let mut results = Vec::new();
+        let cancelled = CancellationToken::new();
+        cancelled.cancel();
+        scan_learned_roots(&mut db, &cancelled, &mut results).unwrap();
+        let scanned = |conn: &Connection| {
+            conn.query_row("SELECT COUNT(last_scan_at) FROM discovery_roots", [], |r| {
+                r.get::<_, usize>(0)
+            })
+            .unwrap()
+        };
+        assert_eq!(scanned(&db), 0);
+        let mut previous = std::collections::HashSet::new();
+        for round in 0..4 {
+            let picked: std::collections::HashSet<_> = load_learned_roots(&db)
+                .unwrap()
+                .into_iter()
+                .map(|r| r.root_path)
+                .collect();
+            assert_eq!(picked.len(), 32);
+            if round > 0 {
+                assert_eq!(previous.union(&picked).count(), 48);
+            }
+            previous = picked;
+            scan_learned_roots(&mut db, &CancellationToken::new(), &mut results).unwrap();
+            assert_eq!(scanned(&db), if round == 0 { 32 } else { 48 });
+            assert_eq!(results.iter().any(|item| item.path == eligible), round > 0);
+            assert!(!results.iter().any(|item| item.path == deep));
+        }
     }
 
     #[test]

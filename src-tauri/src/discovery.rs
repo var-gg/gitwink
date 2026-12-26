@@ -145,6 +145,60 @@ where
         });
 }
 
+/// Learned roots are revisited regularly. Spend their per-root budget on
+/// shallow siblings first, without starting a parallel walker for each root.
+/// Depth zero is the root. Charge every directory entry, including files,
+/// excluded names and failed reads, before looking inside it.
+pub(crate) fn scan_learned_path(
+    root: &Path,
+    max_depth: usize,
+    entry_budget: usize,
+    cancel: &tokio_util::sync::CancellationToken,
+    mut on_repo: impl FnMut(PathBuf),
+) {
+    if cancel.is_cancelled()
+        || entry_budget == 0
+        || root
+            .file_name()
+            .is_some_and(|s| is_hard_excluded(&s.to_string_lossy()))
+        || !root.symlink_metadata().is_ok_and(|m| m.is_dir())
+    {
+        return;
+    }
+    if root.join(".git").exists() {
+        on_repo(root.to_owned());
+        return;
+    }
+    let mut pending = std::collections::VecDeque::from([(root.to_owned(), 0)]);
+    let mut remaining = entry_budget;
+    while let Some((dir, depth)) = pending.pop_front() {
+        if depth >= max_depth.min(MAX_DEPTH) || remaining == 0 || cancel.is_cancelled() {
+            break;
+        }
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for entry in entries.take(remaining) {
+            if cancel.is_cancelled() {
+                return;
+            }
+            remaining -= 1;
+            let Ok(entry) = entry else { continue };
+            if !entry.file_type().is_ok_and(|t| t.is_dir())
+                || is_hard_excluded(&entry.file_name().to_string_lossy())
+            {
+                continue;
+            }
+            let path = entry.path();
+            if path.join(".git").exists() {
+                on_repo(path);
+            } else if depth + 1 < max_depth.min(MAX_DEPTH) {
+                pending.push_back((path, depth + 1));
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -162,6 +216,32 @@ mod tests {
         scan_path(root, |p| found.push(p));
         found.sort();
         found
+    }
+
+    #[test]
+    fn learned_walk_counts_entries_stops_at_repos_and_honors_cancel() {
+        let temp = TempDir::new().unwrap();
+        let root = temp.path();
+        for name in ["one", "two", "three", "four"] {
+            make_repo(root, name);
+        }
+        let token = tokio_util::sync::CancellationToken::new();
+        let mut hits = Vec::new();
+        scan_learned_path(root, 1, 2, &token, |p| hits.push(p));
+        assert_eq!(hits.len(), 2);
+        hits.clear();
+        make_repo(root, "one/nested");
+        make_repo(root, "node_modules/ignored");
+        make_repo(root, "d/second");
+        scan_learned_path(root, 2, 100, &token, |p| hits.push(p));
+        assert_eq!(hits.len(), 5);
+        assert!(hits.contains(&root.join("d/second")));
+        hits.clear();
+        scan_learned_path(root, 3, 100, &token, |p| {
+            hits.push(p);
+            token.cancel();
+        });
+        assert_eq!(hits.len(), 1);
     }
 
     #[test]
