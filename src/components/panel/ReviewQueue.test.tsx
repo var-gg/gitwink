@@ -272,3 +272,30 @@ it("asks before choosing between namesakes, inspects only the choice and keeps t
   expect(host.querySelector("select")!.value).toBe(paths[0]);
   expect(bridge.request).toHaveBeenCalledTimes(2);
 });
+
+it("keeps a directly checked share across recovery and baseline events only for the visible scope", async () => {
+  const missing = { ...repos[2], status: "missing" as const };
+  await render(true, [missing]);
+  let finish!: (rows: QueueRow[]) => void;
+  bridge.request.mockReturnValueOnce(new Promise<QueueRow[]>(resolve => { finish = resolve; }));
+  await click(".queue-unavailable .queue-primary");
+  await render(true, [repos[2]]);
+  await act(async () => {
+    bridge.handlers.get("invalid")?.({ repoPath: paths[2] });
+    finish([row(2)]);
+  });
+  bridge.request.mockResolvedValue([row(2)]);
+  await act(async () => { await vi.advanceTimersByTimeAsync(120); });
+  expect(bridge.request.mock.calls.slice(1).every(([args]) => args.direct)).toBe(true);
+  expect(find(".queue-badge").textContent).toBe("1");
+  bridge.request.mockResolvedValue([row(2, "current")]);
+  await act(async () => {
+    bridge.handlers.get("review://baseline-changed")?.(paths[2]);
+    await vi.advanceTimersByTimeAsync(120);
+  });
+  expect(bridge.request).toHaveBeenLastCalledWith(expect.objectContaining({ direct: true, paths: [paths[2]] }));
+  expect(find(".queue-badge")).toBeNull();
+  await render(false);
+  await render(true, [repos[2]]);
+  expect(bridge.request).toHaveBeenLastCalledWith(expect.objectContaining({ direct: false }));
+});
