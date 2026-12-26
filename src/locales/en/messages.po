@@ -821,6 +821,11 @@ msgid "diff.error"
 msgstr "Error: {error}"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.overLimit"
+msgstr "Exceeds review limit"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.excludeAria"
 msgstr "Exclude {repo} from gitwink"
@@ -1597,6 +1602,11 @@ msgid "review.readonly"
 msgstr "Read only · Git files, index and refs are never modified"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.loadingFile"
+msgstr "Reading the selected file…"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.authors.sortRecent"
 msgstr "Recent"
@@ -2141,6 +2151,11 @@ msgstr "Unstaged"
 #: src/i18n/messages/review.ts
 msgid "review.untracked"
 msgstr "Untracked"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.lazyFiles"
+msgstr "Untracked contents load on selection. Files over the 256 MiB review budget are excluded."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts

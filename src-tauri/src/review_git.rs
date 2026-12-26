@@ -68,18 +68,20 @@ pub fn snapshot(
         Some(_) => "ready",
     }
     .to_string();
+    let mut untracked_budget = 0;
     let (mode, base, selected_head, fingerprint, files) = match request {
         ReviewRequest::Worktree { .. } => {
-            let before = review_worktree::fingerprint(&repo)?;
-            let files = review_worktree::files(&repo)?;
-            if before != review_worktree::fingerprint(&repo)? {
+            let mut before = review_worktree::inventory(&repo)?;
+            untracked_budget = before.remaining;
+            let files = review_worktree::files(&repo, &mut before)?;
+            if before.fingerprint != review_worktree::inventory(&repo)?.fingerprint {
                 bail!("Working tree changed while reading. Refresh the review.");
             }
             (
                 "worktree",
                 live_head.clone(),
                 live_head.clone(),
-                Some(before),
+                Some(before.fingerprint),
                 files,
             )
         }
@@ -103,11 +105,7 @@ pub fn snapshot(
             let diff = git_diff::tree_diff(&repo, Some(&base), &selected_head, 3, false)?;
             let files = git_diff::describe_diff(&repo, &diff)?
                 .into_iter()
-                .map(|file| ReviewFile {
-                    id: format!("range:{}", file.path),
-                    group: "range".into(),
-                    file,
-                })
+                .map(|file| ReviewFile::tracked("range", file))
                 .collect::<Vec<_>>();
             if files.len() > 10_000 {
                 bail!("Range exceeds the 10,000-file review limit");
@@ -175,6 +173,7 @@ pub fn snapshot(
         files,
         can_mark_reviewed,
         can_reset_baseline,
+        untracked_budget,
     })
 }
 
@@ -188,11 +187,30 @@ pub fn validate(snapshot: &ReviewSnapshot) -> Result<Repository> {
         bail!("Repository or HEAD changed. Refresh the review.");
     }
     if let Some(expected) = &snapshot.fingerprint {
-        if &review_worktree::fingerprint(&repo)? != expected {
+        if &review_worktree::inventory(&repo)?.fingerprint != expected {
             bail!("Working tree or index changed. Refresh the review.");
         }
     }
     Ok(repo)
+}
+
+pub fn prepare_untracked(snapshot: &ReviewSnapshot, file_id: &str) -> Result<ReviewFile> {
+    let repo = validate(snapshot)?;
+    let entry = snapshot.find_file(file_id)?;
+    let (_, file) = review_worktree::pin(&repo, entry)?;
+    let result = ReviewFile {
+        file: file.clone(),
+        untracked_state: None,
+        ..entry.clone()
+    };
+    let after = validate(snapshot)?;
+    review_worktree::pin(&after, entry)?;
+    Ok(result)
+}
+
+pub fn validate_selection(snapshot: &ReviewSnapshot, ids: &[String]) -> Result<()> {
+    let repo = validate(snapshot)?;
+    review_worktree::verify_selection(Some(&repo), snapshot, ids)
 }
 
 pub fn patch(
@@ -202,7 +220,11 @@ pub fn patch(
 ) -> Result<git_diff::FilePatch> {
     let repo = validate(snapshot)?;
     let result = PatchReader::new(&repo, snapshot, context).read(file_id)?;
-    validate(snapshot)?;
+    if file_id.starts_with("untracked:") {
+        validate_selection(snapshot, &[file_id.to_owned()])?;
+    } else {
+        validate(snapshot)?;
+    }
     Ok(result)
 }
 
@@ -227,11 +249,24 @@ impl<'r> PatchReader<'r> {
 
     pub fn read(&mut self, file_id: &str) -> Result<git_diff::FilePatch> {
         let snapshot = self.snapshot;
-        let file = snapshot
-            .files
-            .iter()
-            .find(|f| f.id == file_id)
-            .context("File is not in this snapshot")?;
+        let file = snapshot.find_file(file_id)?;
+        if file.group == "untracked" {
+            let (content, info) = review_worktree::pin(self.repo, file)?;
+            if info.is_binary {
+                bail!("Binary content is listed as metadata in work review");
+            }
+            let diff = review_worktree::untracked_diff(self.repo, &info.path, self.context, true)?;
+            let fp = snapshot
+                .fingerprint
+                .as_deref()
+                .context("Missing worktree fingerprint")?;
+            return git_diff::patch_for_path(
+                &diff,
+                &info.path,
+                &format!("index@{fp}"),
+                &format!("worktree@{fp}/blob@{content}"),
+            );
+        }
         if file.file.is_binary {
             bail!("Binary content is listed as metadata in work review");
         }

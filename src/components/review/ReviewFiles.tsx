@@ -6,7 +6,8 @@ import { translate } from "../../i18n/translate";
 import type { ReviewFile } from "../../lib/review/ipc";
 import { FILE_STATUS_BADGES } from "../../lib/changedFileBadge";
 
-export function ReviewFiles({ files, visible, query, onQuery, active, onOpen, selected, onSelect, busy, hidden }: {
+export function ReviewFiles({ files, visible, query, onQuery, onPrepare, active, onOpen, selected, onSelect, busy, hidden }: {
+  onPrepare: (id: string, select: boolean) => void;
   visible: ReviewFile[]; query: string; onQuery: (query: string) => void; busy: boolean; hidden: number;
   files: ReviewFile[]; active: string | null; onOpen: (id: string) => void;
   selected: Set<string>; onSelect: (ids: Set<string>) => void;
@@ -41,16 +42,20 @@ export function ReviewFiles({ files, visible, query, onQuery, active, onOpen, se
         const groupFiles = visible.filter(f => f.group === group);
         if (!groupFiles.length) return null;
         return <section key={group}><h2>{i18n._(label)} <span>{groupFiles.length}</span></h2>
+          {group === "untracked" && <p className="review-untracked-hint">{i18n._(m.lazyFiles)}</p>}
           {groupFiles.slice(0, limit).map(f => {
+            const blocked = f.untrackedState === "size_limit";
+            const pending = f.untrackedState === "deferred";
             const badge = FILE_STATUS_BADGES[f.status] ?? FILE_STATUS_BADGES.modified;
             return <div key={f.id} className={`review-file-row${active === f.id ? " active" : ""}`}>
-              <input type="checkbox" disabled={busy} aria-label={f.path} checked={selected.has(f.id)} onChange={e => {
+              <input type="checkbox" disabled={busy || blocked} aria-label={f.path} checked={selected.has(f.id)} onChange={e => {
+                if (pending && e.target.checked) { onPrepare(f.id, true); return; }
                 const next = new Set(selected); if (e.target.checked) next.add(f.id); else next.delete(f.id); onSelect(next);
               }} />
-              <button disabled={busy} onClick={() => onOpen(f.id)} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>
+              <button disabled={busy || blocked} onClick={() => pending ? onPrepare(f.id, false) : onOpen(f.id)} title={f.oldPath ? `${f.oldPath} → ${f.path}` : f.path}>
                 <span className={`changed-file-badge ${badge.cls}`}>{badge.label}</span>
                 <span className="review-file-path">{f.path}{f.oldPath && <small>← {f.oldPath}</small>}</span>
-                <small>{f.isBinary ? "bin" : `+${f.insertions} −${f.deletions}`}</small>
+                <small>{blocked ? i18n._(m.overLimit) : pending ? (f.newSize ?? 0).toLocaleString(i18n.locale) + " B" : f.isBinary ? "bin" : `+${f.insertions} −${f.deletions}`}</small>
               </button>
             </div>;
           })}

@@ -4,9 +4,9 @@ use std::{collections::VecDeque, path::Path, sync::Mutex};
 use tauri::{AppHandle, Manager};
 
 #[derive(Default)]
-pub struct ReviewSessions(Mutex<VecDeque<ReviewSnapshot>>);
+pub struct ReviewSessions(Mutex<VecDeque<std::sync::Arc<ReviewSnapshot>>>);
 impl ReviewSessions {
-    fn get(&self, id: &str) -> Result<ReviewSnapshot> {
+    fn get(&self, id: &str) -> Result<std::sync::Arc<ReviewSnapshot>> {
         self.0
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -18,7 +18,7 @@ impl ReviewSessions {
     fn insert(&self, snapshot: ReviewSnapshot) {
         let mut sessions = self.0.lock().unwrap_or_else(|e| e.into_inner());
         // File lists only; patch payloads are never retained in a global cache.
-        sessions.push_back(snapshot);
+        sessions.push_back(std::sync::Arc::new(snapshot));
         while sessions.len() > 8 {
             sessions.pop_front();
         }
@@ -92,6 +92,26 @@ pub async fn review_snapshot(
 }
 
 #[tauri::command]
+pub async fn review_prepare_untracked(
+    app: AppHandle,
+    snapshot_id: String,
+    file_id: String,
+) -> Result<ReviewFile, String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<_, String> {
+        (|| -> Result<_> {
+            let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
+            check_active(&app, &snapshot.repo_path)?;
+            let file = review_git::prepare_untracked(&snapshot, &file_id)?;
+            check_active(&app, &snapshot.repo_path)?;
+            Ok(file)
+        })()
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 pub async fn review_patch(
     app: AppHandle,
     snapshot_id: String,
@@ -113,12 +133,20 @@ pub async fn review_patch(
 }
 
 #[tauri::command]
-pub async fn review_validate(app: AppHandle, snapshot_id: String) -> Result<(), String> {
+pub async fn review_validate(
+    app: AppHandle,
+    snapshot_id: String,
+    file_ids: Option<Vec<String>>,
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         (|| -> Result<()> {
             let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
             check_active(&app, &snapshot.repo_path)?;
-            review_git::validate(&snapshot)?;
+            let ids = file_ids.unwrap_or_default();
+            if ids.len() > 32 {
+                bail!("Copy supports at most 32 text patches");
+            }
+            review_git::validate_selection(&snapshot, &ids)?;
             Ok(())
         })()
         .map_err(|e| e.to_string())

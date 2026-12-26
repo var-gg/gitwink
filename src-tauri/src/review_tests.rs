@@ -263,3 +263,101 @@ fn a_partial_or_empty_range_cannot_silently_advance_the_saved_baseline() {
     assert!(review_store::mark(&mut conn, &narrow, Some(&a)).is_err());
     assert!(review_store::mark(&mut conn, &range(&a, &c), None).is_err());
 }
+
+#[test]
+fn an_unselected_large_file_does_not_block_other_changes() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    commit(&repo, "panel.ts", "before\n");
+    std::fs::write(dir.path().join("panel.ts"), "after\n").unwrap();
+    let large = std::fs::File::create(dir.path().join("capture.bin")).unwrap();
+    large.set_len(256 * 1024 * 1024 + 1).unwrap();
+    let s = review_git::snapshot(
+        &ReviewRequest::Worktree {
+            repo_path: dir.path().to_string_lossy().into(),
+        },
+        None,
+    )
+    .unwrap();
+    assert_eq!(s.files.len(), 2);
+    let patches = crate::review_copy::patches(&s, &["unstaged:panel.ts".into()]).unwrap();
+    assert!(patches["unstaged:panel.ts"].text.contains("+after"));
+    assert!(review_git::patch(&s, "untracked:capture.bin", 3).is_err());
+}
+
+#[test]
+fn stat_only_index_refresh_preserves_review_but_staging_does_not() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    commit(&repo, "steady.txt", "steady\n");
+    commit(&repo, "panel.ts", "before\n");
+    std::fs::write(dir.path().join("panel.ts"), "after\n").unwrap();
+    let s = review_git::snapshot(
+        &ReviewRequest::Worktree {
+            repo_path: dir.path().to_string_lossy().into(),
+        },
+        None,
+    )
+    .unwrap();
+    let index_path = repo.path().join("index");
+    let original = std::fs::read(&index_path).unwrap();
+    let mut index = repo.index().unwrap();
+    let mut steady = index.get_path(Path::new("steady.txt"), 0).unwrap();
+    steady.mtime = git2::IndexTime::new(123, 0);
+    index.add(&steady).unwrap();
+    index.write().unwrap();
+    assert_ne!(std::fs::read(&index_path).unwrap(), original);
+    assert!(review_git::validate(&s).is_ok());
+    index.add_path(Path::new("panel.ts")).unwrap();
+    index.write().unwrap();
+    assert!(review_git::validate(&s).is_err());
+}
+
+#[test]
+fn opening_an_untracked_file_pins_only_its_literal_path_and_detects_same_stat_edits() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    commit(&repo, ".gitignore", "*.tmp\n");
+    let path = dir.path().join("raw[1].txt");
+    std::fs::write(&path, "good\n").unwrap();
+    std::fs::write(dir.path().join("raw1.txt"), "sibling\n").unwrap();
+    std::fs::write(dir.path().join("not-shown.tmp"), "ignored\n").unwrap();
+    let s = review_git::snapshot(
+        &ReviewRequest::Worktree {
+            repo_path: dir.path().to_string_lossy().into(),
+        },
+        None,
+    )
+    .unwrap();
+    assert_eq!(s.files.len(), 2);
+    assert!(s
+        .files
+        .iter()
+        .all(|f| f.untracked_state == Some("deferred") && f.pin.as_ref().unwrap().get().is_none()));
+    let id = "untracked:raw[1].txt";
+    let file = review_git::prepare_untracked(&s.clone(), id).unwrap();
+    assert_eq!(file.file.insertions, 1);
+    assert!(s
+        .find_file("untracked:raw1.txt")
+        .unwrap()
+        .pin
+        .as_ref()
+        .unwrap()
+        .get()
+        .is_none());
+    let p = review_git::patch(&s, id, 3).unwrap();
+    assert!(p.text.contains("+good"));
+    assert!(!p.text.contains("sibling"));
+    assert!(p.new_revision.contains("/blob@"));
+    let old = std::fs::metadata(&path).unwrap().modified().unwrap();
+    std::fs::write(&path, "evil\n").unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_modified(old)
+        .unwrap();
+    assert!(review_git::patch(&s, id, 3).is_err());
+    assert!(crate::review_copy::patches(&s, &[id.into()]).is_err());
+    assert!(review_git::prepare_untracked(&s, "untracked:not-shown.tmp").is_err());
+}

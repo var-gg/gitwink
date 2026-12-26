@@ -33,6 +33,7 @@
 .review-file-scroll { overflow: auto; flex: 1; }
 .review-file-scroll h2 { font-size: 11px; padding: 9px 12px; margin: 0; opacity: .7; display: flex; justify-content: space-between; }
 .review-file-scroll p { padding: 12px; opacity: .65; }
+.review-file-scroll .review-untracked-hint { font-size: .85em; opacity: .76; padding: 0 12px 8px; margin: 0; }
 .review-file-row { display: flex; align-items: center; padding-left: 10px; }
 .review-file-row.active { background: color-mix(in srgb, #58a6ff 13%, transparent); }
 .review-file-row > input { accent-color: #58a6ff; }

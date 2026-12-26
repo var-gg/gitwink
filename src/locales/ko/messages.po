@@ -821,6 +821,11 @@ msgid "diff.error"
 msgstr "오류: {error}"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.overLimit"
+msgstr "검토 용량 초과"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.excludeAria"
 msgstr "gitwink에서 {repo} 제외"
@@ -1597,6 +1602,11 @@ msgid "review.readonly"
 msgstr "읽기 전용 · Git 파일, 인덱스, 참조를 변경하지 않습니다"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.loadingFile"
+msgstr "선택한 파일을 읽는 중…"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.authors.sortRecent"
 msgstr "최근"
@@ -2141,6 +2151,11 @@ msgstr "스테이징 안 됨"
 #: src/i18n/messages/review.ts
 msgid "review.untracked"
 msgstr "추적 안 됨"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.lazyFiles"
+msgstr "미추적 파일은 열거나 선택할 때 읽습니다. 검토 용량 256MiB를 넘기는 파일은 제외합니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts

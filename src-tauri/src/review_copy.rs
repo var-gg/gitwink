@@ -11,6 +11,7 @@ pub fn patches(
         bail!("Copy supports at most 32 text patches");
     }
     let repo = review_git::validate(snapshot)?;
+    crate::review_worktree::verify_selection(None, snapshot, file_ids)?;
     let mut reader = review_git::PatchReader::new(&repo, snapshot, 3);
     let mut result = HashMap::new();
     let mut seen = HashSet::new();
@@ -29,6 +30,6 @@ pub fn patches(
         }
         result.insert(id.clone(), patch);
     }
-    review_git::validate(snapshot)?;
+    review_git::validate_selection(snapshot, file_ids)?;
     Ok(result)
 }

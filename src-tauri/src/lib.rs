@@ -448,6 +448,7 @@ pub fn run() {
             review_window::open_review,
             review_window::take_pending_review,
             review_commands::review_snapshot,
+            review_commands::review_prepare_untracked,
             review_commands::review_patch,
             review_commands::review_copy_patches,
             review_commands::review_validate,

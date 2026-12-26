@@ -12,7 +12,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: vi.fn() }));
 vi.mock("./ReviewPatch", () => ({ ReviewPatch: () => null }));
 vi.mock("../../lib/review/ipc", () => ({
-  takePendingReview: vi.fn(), reviewSnapshot: vi.fn(), markReviewed: vi.fn(),
+  takePendingReview: vi.fn(), prepareUntracked: vi.fn(), reviewSnapshot: vi.fn(), markReviewed: vi.fn(),
   reviewCopyPatches: vi.fn(), validateReview: vi.fn(),
 }));
 
@@ -48,6 +48,7 @@ beforeEach(() => {
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
   vi.mocked(ipc.reviewSnapshot).mockResolvedValue(worktree);
+  vi.mocked(ipc.prepareUntracked).mockResolvedValue(files[2]);
   vi.mocked(ipc.reviewCopyPatches).mockImplementation(async (_, ids) =>
     Object.fromEntries(ids.map(id => [id, {
       text: "+" + id, truncated: false, reason: null, oldPath: id, newPath: id, oldRevision: "a", newRevision: "b",
@@ -137,4 +138,24 @@ it("offers the earlier changes and only resets a different baseline after a sepa
   await click(".review-baseline button:last-child");
   expect(ipc.markReviewed).toHaveBeenCalledExactlyOnceWith("snapshot", "A");
   expect(ipc.reviewSnapshot).toHaveBeenLastCalledWith({ kind: "sinceReviewed", repoPath: "/repo" });
+});
+
+it("loads one untracked path on explicit access and keeps over-budget files out of the batch", async () => {
+  const deferred: ipc.ReviewFile = { ...files[2], untrackedState: "deferred" };
+  const large: ipc.ReviewFile = { ...file("capture.bin", "untracked"), untrackedState: "size_limit" };
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue({ ...worktree, files: [files[1], deferred, large] });
+  await open({ kind: "worktree", repoPath: "/repo" });
+  await click(all);
+  expect(ipc.prepareUntracked).not.toHaveBeenCalled();
+  expect(find<HTMLInputElement>('input[aria-label="capture.bin"]').disabled).toBe(true);
+  await click('input[aria-label="local.txt"]');
+  expect(ipc.prepareUntracked).toHaveBeenCalledExactlyOnceWith("snapshot", deferred.id);
+  await click(copy);
+  expect(ipc.reviewCopyPatches).toHaveBeenCalledWith("snapshot", [files[1].id, deferred.id]);
+  expect(ipc.validateReview).toHaveBeenCalledExactlyOnceWith("snapshot", [files[1].id, deferred.id]);
+  expect(writeText).toHaveBeenCalledWith(expect.stringContaining("exceed the 256 MiB review budget"));
+  await click(refresh);
+  await click('.review-file-row input[aria-label="local.txt"] + button');
+  expect(ipc.prepareUntracked).toHaveBeenCalledTimes(2);
+  expect(find<HTMLInputElement>('input[aria-label="local.txt"]').checked).toBe(false);
 });

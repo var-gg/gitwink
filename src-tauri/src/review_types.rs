@@ -1,5 +1,6 @@
 use crate::git_diff::ChangedFile;
 use serde::{Deserialize, Serialize};
+use std::sync::{Arc, OnceLock};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(
@@ -44,6 +45,30 @@ pub struct ReviewFile {
     pub group: String,
     #[serde(flatten)]
     pub file: ChangedFile,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub untracked_state: Option<&'static str>,
+    #[serde(skip)]
+    pub pin: Option<Arc<OnceLock<(String, ChangedFile)>>>,
+}
+
+impl ReviewFile {
+    pub fn tracked(group: &str, file: ChangedFile) -> Self {
+        Self {
+            id: format!("{group}:{}", file.path),
+            group: group.into(),
+            file,
+            untracked_state: None,
+            pin: None,
+        }
+    }
+    pub fn untracked(file: ChangedFile) -> Self {
+        let mut entry = Self::tracked("untracked", file);
+        if !entry.file.is_binary {
+            entry.untracked_state = Some("deferred");
+        }
+        entry.pin = Some(Arc::default());
+        entry
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,4 +90,15 @@ pub struct ReviewSnapshot {
     pub files: Vec<ReviewFile>,
     pub can_mark_reviewed: bool,
     pub can_reset_baseline: bool,
+    #[serde(skip)]
+    pub untracked_budget: u64,
+}
+
+impl ReviewSnapshot {
+    pub fn find_file(&self, id: &str) -> anyhow::Result<&ReviewFile> {
+        self.files
+            .iter()
+            .find(|f| f.id == id)
+            .ok_or_else(|| anyhow::anyhow!("File is not in this snapshot"))
+    }
 }

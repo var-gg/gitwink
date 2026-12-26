@@ -821,6 +821,11 @@ msgid "diff.error"
 msgstr "エラー: {error}"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.overLimit"
+msgstr "確認容量を超過"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.excludeAria"
 msgstr "{repo} を gitwink から除外"
@@ -1597,6 +1602,11 @@ msgid "review.readonly"
 msgstr "読み取り専用 · Gitのファイル、インデックス、参照は変更しません"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.loadingFile"
+msgstr "選択したファイルを読み込み中…"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.authors.sortRecent"
 msgstr "最近"
@@ -2141,6 +2151,11 @@ msgstr "未ステージ"
 #: src/i18n/messages/review.ts
 msgid "review.untracked"
 msgstr "未追跡"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.lazyFiles"
+msgstr "未追跡ファイルの内容は開くか選択した時に読み込みます。確認容量の 256 MiB を超えるファイルは除外します。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts

@@ -5,7 +5,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { reviewMessages as m } from "../../i18n/messages/review";
 import { diffMessages } from "../../i18n/messages/diff";
 import { translate } from "../../i18n/translate";
-import { markReviewed, reviewCopyPatches, reviewSnapshot, takePendingReview, validateReview,
+import { markReviewed, prepareUntracked, reviewCopyPatches, reviewSnapshot, takePendingReview, validateReview,
   type ReviewRequest, type ReviewSnapshot } from "../../lib/review/ipc";
 import { buildReviewContext } from "../../lib/review/context";
 import { initialReviewSelection, reviewScope } from "../../lib/review/selection";
@@ -100,22 +100,38 @@ export function ReviewApp() {
     return () => { generation.current++; };
   }, [request, nonce]);
 
+  async function prepare(fileId: string, select: boolean) {
+    if (!snapshot || busy) return;
+    const id = generation.current;
+    setBusy(true); setNotice(i18n._(m.loadingFile)); setError(null);
+    try {
+      const file = await prepareUntracked(snapshot.id, fileId);
+      if (id !== generation.current) return;
+      if (file.id !== fileId || file.untrackedState) throw new Error("Unexpected review file");
+      setSnapshot({ ...snapshot, files: snapshot.files.map(f => f.id === fileId ? file : f) });
+      if (select) setSelected(prev => new Set(prev).add(fileId));
+      else setActive(fileId);
+    } catch (e) { if (id === generation.current) setError(String(e)); }
+    finally { if (id === generation.current) { setBusy(false); setNotice(null); } }
+  }
+
   async function copy() {
     if (!snapshot || busy || dirty || !scope.copyIds.size) return;
     const id = generation.current;
     setBusy(true); setNotice(null); setError(null);
     try {
-      await validateReview(snapshot.id);
+      // The Rust batch validates before and after reading. Re-check the same
+      // files once more after formatting, immediately before the clipboard write.
       const ids = scope.visible.filter(f => scope.copyIds.has(f.id) && !f.isBinary && f.insertions + f.deletions <= 1200).slice(0, 32).map(f => f.id);
       const patches = await reviewCopyPatches(snapshot.id, ids);
       const text = await buildReviewContext(snapshot, scope.copyIds, async file => {
         if (!patches[file]) throw new Error("Selected patch is unavailable. Refresh the review.");
         return patches[file];
       });
-      await validateReview(snapshot.id);
+      await validateReview(snapshot.id, ids);
       if (id !== generation.current) return;
       await writeText(text);
-      setNotice(i18n._(m.copied));
+      if (id === generation.current) setNotice(i18n._(m.copied));
     } catch (e) { if (id === generation.current) setError(String(e)); }
     finally { if (id === generation.current) setBusy(false); }
   }
@@ -180,7 +196,7 @@ export function ReviewApp() {
     {notice && <div className="review-notice" role="status">{notice}</div>}
     {error && <div className="review-error" role="alert">{i18n._(m.failed)}<pre>{error}</pre></div>}
     <div className="review-body">{snapshot ? <>
-      <ReviewFiles files={snapshot.files} visible={scope.visible} busy={busy} hidden={scope.hidden}
+      <ReviewFiles onPrepare={prepare} files={snapshot.files} visible={scope.visible} busy={busy} hidden={scope.hidden}
         active={shown?.id ?? null} onOpen={setActive} selected={selected} query={query}
         onQuery={value => { setNotice(null); setQuery(value); }}
         onSelect={ids => { setNotice(null); setSelected(ids); }} />
