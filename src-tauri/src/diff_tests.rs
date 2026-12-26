@@ -105,3 +105,58 @@ fn unavailable_lfs_and_oversized_local_object_are_distinct() {
         "too_large"
     );
 }
+
+#[test]
+fn review_batch_matches_individual_patches_for_renames_deletions_and_literal_paths() {
+    use crate::{review_copy, review_git, review_types::ReviewRequest};
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    let base = commit(
+        &repo,
+        &[
+            ("before.ts", b"unique moved text\n"),
+            ("gone.txt", b"remove me\n"),
+            ("item[1].ts", b"old\n"),
+            ("item1.ts", b"other\n"),
+        ],
+    );
+    let head = commit(
+        &repo,
+        &[
+            ("after.ts", b"unique moved text\n"),
+            ("item[1].ts", b"new\n"),
+            ("item1.ts", b"changed elsewhere\n"),
+        ],
+    );
+    let s = review_git::snapshot(
+        &ReviewRequest::Range {
+            repo_path: dir.path().to_string_lossy().into(),
+            base,
+            head: head.clone(),
+        },
+        None,
+    )
+    .unwrap();
+    assert_eq!(s.files.len(), 4);
+    let ids = [
+        "range:item[1].ts",
+        "range:gone.txt",
+        "range:after.ts",
+        "range:item[1].ts",
+    ]
+    .map(str::to_owned);
+    let batch = review_copy::patches(&s, &ids).unwrap();
+    assert_eq!(batch.len(), 3);
+    for (id, patch) in &batch {
+        let expected =
+            git_diff::file_diff(dir.path(), &head, id.strip_prefix("range:").unwrap(), 3).unwrap();
+        assert_eq!(
+            serde_json::to_value(patch).unwrap(),
+            serde_json::to_value(expected).unwrap()
+        );
+    }
+    assert!(!batch["range:item[1].ts"].text.contains("changed elsewhere"));
+    assert_eq!(batch["range:after.ts"].old_path, "before.ts");
+    commit(&repo, &[]);
+    assert!(review_copy::patches(&s, &ids).is_err());
+}

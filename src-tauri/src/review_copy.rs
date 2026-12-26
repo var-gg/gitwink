@@ -11,6 +11,7 @@ pub fn patches(
         bail!("Copy supports at most 32 text patches");
     }
     let repo = review_git::validate(snapshot)?;
+    let mut reader = review_git::PatchReader::new(&repo, snapshot, 3);
     let mut result = HashMap::new();
     let mut seen = HashSet::new();
     let mut remaining = 40 * 1024;
@@ -18,7 +19,7 @@ pub fn patches(
         if !seen.insert(id) {
             continue;
         }
-        let mut patch = review_git::read_patch(&repo, snapshot, id, 3)?;
+        let mut patch = reader.read(id)?;
         if patch.text.len() > remaining {
             patch.text.clear();
             patch.truncated = true;

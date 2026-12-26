@@ -201,43 +201,77 @@ pub fn patch(
     context: u32,
 ) -> Result<git_diff::FilePatch> {
     let repo = validate(snapshot)?;
-    let result = read_patch(&repo, snapshot, file_id, context)?;
+    let result = PatchReader::new(&repo, snapshot, context).read(file_id)?;
     validate(snapshot)?;
     Ok(result)
 }
 
-// Callers must validate the same snapshot before and after the whole read batch.
-pub(crate) fn read_patch(
-    repo: &Repository,
-    snapshot: &ReviewSnapshot,
-    file_id: &str,
+/// One comparison per group for the lifetime of a validated request.
+/// Never share a worktree diff across requests or retain patch bodies.
+pub(crate) struct PatchReader<'r> {
+    repo: &'r Repository,
+    snapshot: &'r ReviewSnapshot,
     context: u32,
-) -> Result<git_diff::FilePatch> {
-    let file = snapshot
-        .files
-        .iter()
-        .find(|f| f.id == file_id)
-        .context("File is not in this snapshot")?;
-    if file.file.is_binary {
-        bail!("Binary content is listed as metadata in work review");
+    diffs: std::collections::HashMap<&'r str, git2::Diff<'r>>,
+}
+
+impl<'r> PatchReader<'r> {
+    pub fn new(repo: &'r Repository, snapshot: &'r ReviewSnapshot, context: u32) -> Self {
+        Self {
+            repo,
+            snapshot,
+            context,
+            diffs: Default::default(),
+        }
     }
-    let result = if let Some(fingerprint) = &snapshot.fingerprint {
-        review_worktree::patch(
-            &repo,
-            &file.group,
-            &file.file.path,
-            context,
-            snapshot.head.as_deref(),
-            fingerprint,
-        )?
-    } else {
-        git_diff::range_patch(
-            &repo,
-            snapshot.base.as_deref(),
-            snapshot.head.as_deref().context("Missing head")?,
-            &file.file.path,
-            context,
-        )?
-    };
-    Ok(result)
+
+    pub fn read(&mut self, file_id: &str) -> Result<git_diff::FilePatch> {
+        let snapshot = self.snapshot;
+        let file = snapshot
+            .files
+            .iter()
+            .find(|f| f.id == file_id)
+            .context("File is not in this snapshot")?;
+        if file.file.is_binary {
+            bail!("Binary content is listed as metadata in work review");
+        }
+        let group = file.group.as_str();
+        let head = snapshot.head.as_deref().unwrap_or("empty tree");
+        let diff = match self.diffs.entry(group) {
+            std::collections::hash_map::Entry::Occupied(slot) => slot.into_mut(),
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                // Resolve renames against the entire tree once, before literal path lookup.
+                let diff = if snapshot.fingerprint.is_some() {
+                    review_worktree::diff(self.repo, group, self.context, true)?
+                } else {
+                    git_diff::tree_diff(
+                        self.repo,
+                        snapshot.base.as_deref(),
+                        snapshot.head.as_deref().context("Missing head")?,
+                        self.context,
+                        true,
+                    )?
+                };
+                slot.insert(diff)
+            }
+        };
+        let path = &file.file.path;
+        match &snapshot.fingerprint {
+            None => git_diff::patch_for_path(
+                diff,
+                path,
+                snapshot.base.as_deref().unwrap_or("empty tree"),
+                head,
+            ),
+            Some(fp) if group == "staged" => {
+                git_diff::patch_for_path(diff, path, head, &format!("index@{fp}"))
+            }
+            Some(fp) => git_diff::patch_for_path(
+                diff,
+                path,
+                &format!("index@{fp}"),
+                &format!("worktree@{fp}"),
+            ),
+        }
+    }
 }

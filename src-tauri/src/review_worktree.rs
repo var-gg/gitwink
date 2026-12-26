@@ -128,33 +128,6 @@ pub fn files(repo: &Repository) -> Result<Vec<ReviewFile>> {
     Ok(result)
 }
 
-pub fn patch(
-    repo: &Repository,
-    group: &str,
-    path: &str,
-    context: u32,
-    head: Option<&str>,
-    fingerprint: &str,
-) -> Result<git_diff::FilePatch> {
-    let diff = diff(repo, group, context, true)?;
-    let index_ref = format!("index@{fingerprint}");
-    let work_ref = format!("worktree@{fingerprint}");
-    git_diff::patch_for_path(
-        &diff,
-        path,
-        if group == "staged" {
-            head.unwrap_or("empty tree")
-        } else {
-            &index_ref
-        },
-        if group == "staged" {
-            &index_ref
-        } else {
-            &work_ref
-        },
-    )
-}
-
 pub fn identity(path: &Path) -> Result<String> {
     crate::git::repo_storage_identity(path)
 }
