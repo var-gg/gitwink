@@ -76,6 +76,8 @@
 
 - [Update delivery](update-delivery.md) — distribution matrix, capability
   boundary and provider safety invariants.
+- [Review queue and first run](review-queue-and-first-run.md) — product
+  proposal and acceptance scenarios. These views are not enabled in the app.
 
 ### Search and history
 
