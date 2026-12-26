@@ -244,6 +244,40 @@ fn uncertain_windows_do_not_claim_or_mutate_published_coverage() {
 }
 
 #[test]
+fn unreadable_roots_are_unverified_and_never_replace_a_publication() {
+    let mut db = cache::migrated_test_db();
+    let dir = TempDir::new().unwrap();
+    let repo = register(&mut db, dir.path());
+    let windows = SearchWindows::default();
+    assert_eq!(fill(&mut db, &windows, 7).unavailable_repos, 0);
+    commit(&repo, NOW, "stable");
+    let blob = repo.blob(b"release asset").unwrap();
+    repo.reference("refs/tags/asset", blob, false, "valid blob")
+        .unwrap();
+    assert_eq!(fill(&mut db, &windows, 7).inserted, 1);
+    history_indexer::run_full_scan(&mut db, dir.path(), 16, &CancellationToken::new()).unwrap();
+    let coverage = history_store::coverage(&db, &dir.path().to_string_lossy())
+        .unwrap()
+        .unwrap();
+    std::fs::write(
+        repo.path().join("refs/tags/broken"),
+        format!("{}\n", "1".repeat(40)),
+    )
+    .unwrap();
+    assert_eq!(fill(&mut db, &windows, 7).unavailable_repos, 1);
+    assert!(
+        history_indexer::run_full_scan(&mut db, dir.path(), 16, &CancellationToken::new()).is_err()
+    );
+    assert_eq!(
+        history_store::coverage(&db, &dir.path().to_string_lossy())
+            .unwrap()
+            .unwrap(),
+        coverage
+    );
+    assert_eq!(count(&db, 7, "stable"), 1);
+}
+
+#[test]
 fn cancellation_and_late_releases_cannot_take_over_a_newer_query() {
     let windows = SearchWindows::default();
     let old = windows.begin(1).unwrap();

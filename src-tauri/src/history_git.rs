@@ -168,13 +168,19 @@ fn collect_refs(
         .with_context(|| format!("enumerate {glob}"))?;
     for reference in refs {
         let reference = reference.with_context(|| format!("read reference matching {glob}"))?;
-        let Some(name) = reference.name() else {
-            continue;
-        };
-        // Peel tags (including annotated tags) and symbolic refs to the
-        // commit they actually make reachable.
-        let Ok(commit) = reference.peel_to_commit() else {
-            continue;
+        let name = reference.name().context("unreadable history ref name")?;
+        // A tag can legitimately name a blob/tree. An unreadable root is
+        // different: silently dropping it would publish partial coverage and
+        // retire previously visible rows as though the ref had been deleted.
+        let commit = match reference.peel_to_commit() {
+            Ok(commit) => commit,
+            Err(_)
+                if kind == HistoryRootKind::Tag
+                    && reference.peel(git2::ObjectType::Any).is_ok() =>
+            {
+                continue
+            }
+            Err(error) => return Err(error).with_context(|| format!("resolve history ref {name}")),
         };
         roots.insert(
             name.to_string(),
@@ -199,19 +205,16 @@ pub(crate) fn snapshot_roots(repo_path: &Path) -> Result<RootSnapshot> {
 
     // A symbolic HEAD is already covered by refs/heads/*. A detached HEAD is
     // an independent reachability root and must survive branchless agent work.
-    if repo.head_detached().unwrap_or(false) {
-        if let Ok(head) = repo.head() {
-            if let Ok(commit) = head.peel_to_commit() {
-                roots.insert(
-                    "HEAD(detached)".to_string(),
-                    HistoryRoot {
-                        ref_name: "HEAD(detached)".to_string(),
-                        oid: commit.id().to_string(),
-                        kind: HistoryRootKind::DetachedHead,
-                    },
-                );
-            }
-        }
+    if repo.head_detached()? {
+        let commit = repo.head()?.peel_to_commit()?;
+        roots.insert(
+            "HEAD(detached)".to_string(),
+            HistoryRoot {
+                ref_name: "HEAD(detached)".to_string(),
+                oid: commit.id().to_string(),
+                kind: HistoryRootKind::DetachedHead,
+            },
+        );
     }
 
     Ok(RootSnapshot::from_roots(roots.into_values().collect()))
