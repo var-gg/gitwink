@@ -2,6 +2,14 @@ use crate::{review_git, review_store, review_types::*};
 use git2::{Repository, Signature};
 use std::path::Path;
 
+fn mark(
+    conn: &mut rusqlite::Connection,
+    snapshot: &ReviewSnapshot,
+    reset_from: Option<&str>,
+) -> anyhow::Result<()> {
+    review_store::mark(conn, snapshot, reset_from, || Ok(()))
+}
+
 fn commit(repo: &Repository, name: &str, text: &str) -> String {
     std::fs::write(repo.workdir().unwrap().join(name), text).unwrap();
     let mut index = repo.index().unwrap();
@@ -167,7 +175,7 @@ fn baseline_persistence_is_scoped_and_compare_and_swap_guarded() {
         identity: "physical-repo".into(),
         head: "commit-a".into(),
     };
-    review_store::save(&mut conn, "repo", "main", None, &first).unwrap();
+    review_store::save(&mut conn, "repo", "main", None, &first, || Ok(())).unwrap();
     assert_eq!(
         review_store::load(&conn, "repo", "main").unwrap(),
         Some(first.clone())
@@ -182,8 +190,8 @@ fn baseline_persistence_is_scoped_and_compare_and_swap_guarded() {
         identity: first.identity.clone(),
         head: "commit-b".into(),
     };
-    assert!(review_store::save(&mut conn, "repo", "main", None, &next).is_err());
-    review_store::save(&mut conn, "repo", "main", Some(&first), &next).unwrap();
+    assert!(review_store::save(&mut conn, "repo", "main", None, &next, || Ok(())).is_err());
+    review_store::save(&mut conn, "repo", "main", Some(&first), &next, || Ok(())).unwrap();
 }
 
 #[test]
@@ -245,14 +253,14 @@ fn a_partial_or_empty_range_cannot_silently_advance_the_saved_baseline() {
 
     let mut conn = rusqlite::Connection::open_in_memory().unwrap();
     review_store::initialize(&conn).unwrap();
-    review_store::save(&mut conn, &path, &narrow.branch, None, &baseline).unwrap();
-    assert!(review_store::mark(&mut conn, &narrow, None).is_err());
-    assert!(review_store::mark(&mut conn, &narrow, Some(&b)).is_err());
+    review_store::save(&mut conn, &path, &narrow.branch, None, &baseline, || Ok(())).unwrap();
+    assert!(mark(&mut conn, &narrow, None).is_err());
+    assert!(mark(&mut conn, &narrow, Some(&b)).is_err());
     assert_eq!(
         review_store::load(&conn, &path, &narrow.branch).unwrap(),
         Some(baseline.clone())
     );
-    review_store::mark(&mut conn, &narrow, Some(&a)).unwrap();
+    mark(&mut conn, &narrow, Some(&a)).unwrap();
     assert_eq!(
         review_store::load(&conn, &path, &narrow.branch)
             .unwrap()
@@ -260,8 +268,8 @@ fn a_partial_or_empty_range_cannot_silently_advance_the_saved_baseline() {
             .head,
         c
     );
-    assert!(review_store::mark(&mut conn, &narrow, Some(&a)).is_err());
-    assert!(review_store::mark(&mut conn, &range(&a, &c), None).is_err());
+    assert!(mark(&mut conn, &narrow, Some(&a)).is_err());
+    assert!(mark(&mut conn, &range(&a, &c), None).is_err());
 }
 
 #[test]
@@ -405,4 +413,133 @@ fn context_validates_selected_metadata_beyond_patch_limits_and_keeps_binary_file
     assert!(review_git::validate_context(&s, &ids).is_err());
     s.untracked_budget = 1;
     assert!(crate::review_worktree::verify_selection(None, &s, &ids).is_err());
+}
+
+#[test]
+fn same_head_in_a_new_clone_requires_explicit_rebinding() {
+    let dir = tempfile::tempdir().unwrap();
+    let active = dir.path().join("active");
+    let repo = Repository::init(&active).unwrap();
+    let base = commit(&repo, "a", "old\n");
+    let head = commit(&repo, "a", "new\n");
+    let path = active.to_string_lossy().into_owned();
+    let since = ReviewRequest::SinceReviewed {
+        repo_path: path.clone(),
+    };
+    let initial = review_git::snapshot(&since, None).unwrap();
+    let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+    review_store::initialize(&conn).unwrap();
+    mark(&mut conn, &initial, None).unwrap();
+    let load = |db: &rusqlite::Connection| review_store::load(db, &path, &initial.branch).unwrap();
+    let old = load(&conn).unwrap();
+    let replacement = dir.path().join("replacement");
+    drop(Repository::clone(&path, &replacement).unwrap());
+    drop(repo);
+    std::fs::rename(&active, dir.path().join("previous")).unwrap();
+    std::fs::rename(&replacement, &active).unwrap();
+    let changed = review_git::snapshot(&since, load(&conn)).unwrap();
+    assert_eq!(changed.baseline_status, "repository_changed");
+    assert!(!changed.can_mark_reviewed && changed.can_reset_baseline);
+    let empty = review_git::snapshot(
+        &ReviewRequest::Range {
+            repo_path: path.clone(),
+            base: head.clone(),
+            head: "HEAD".into(),
+        },
+        load(&conn),
+    )
+    .unwrap();
+    assert!(!empty.can_mark_reviewed && !empty.can_reset_baseline);
+    let explicit = review_git::snapshot(
+        &ReviewRequest::Range {
+            repo_path: path.clone(),
+            base,
+            head: "HEAD".into(),
+        },
+        load(&conn),
+    )
+    .unwrap();
+    assert_eq!(explicit.branch, initial.branch);
+    assert_eq!(explicit.head, Some(old.head.clone()));
+    assert!(!explicit.can_mark_reviewed);
+    assert!(explicit.can_reset_baseline);
+    assert!(mark(&mut conn, &explicit, None).is_err());
+    assert_eq!(load(&conn), Some(old));
+    mark(&mut conn, &explicit, Some(&head)).unwrap();
+    assert_eq!(load(&conn).unwrap().identity, explicit.identity);
+    assert_eq!(
+        review_git::snapshot(&since, load(&conn))
+            .unwrap()
+            .baseline_status,
+        "ready"
+    );
+    assert!(mark(&mut conn, &explicit, Some(&head)).is_err());
+}
+
+#[test]
+fn recheck_head_after_waiting_for_the_review_database_writer() {
+    use std::sync::{mpsc, OnceLock};
+    use std::time::Duration;
+    static BLOCKED: OnceLock<mpsc::Sender<()>> = OnceLock::new();
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("repo");
+    let repo = Repository::init(&path).unwrap();
+    commit(&repo, "a", "old\n");
+    let since = ReviewRequest::SinceReviewed {
+        repo_path: path.to_string_lossy().into_owned(),
+    };
+    let first = review_git::snapshot(&since, None).unwrap();
+    let db = dir.path().join("review.sqlite");
+    let mut writer = rusqlite::Connection::open(&db).unwrap();
+    review_store::initialize(&writer).unwrap();
+    mark(&mut writer, &first, None).unwrap();
+    let load = |db: &rusqlite::Connection| {
+        review_store::load(db, &first.repo_path, &first.branch).unwrap()
+    };
+    let old = load(&writer);
+    commit(&repo, "a", "next\n");
+    let next = review_git::snapshot(&since, old.clone()).unwrap();
+    let other = rusqlite::Connection::open(&db).unwrap();
+    other.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let (tx, rx) = mpsc::channel();
+    BLOCKED.set(tx).unwrap();
+    writer
+        .busy_handler(Some(|attempt| {
+            if attempt == 0 {
+                let _ = BLOCKED.get().unwrap().send(());
+            }
+            std::thread::sleep(Duration::from_millis(5));
+            attempt < 1000
+        }))
+        .unwrap();
+    let waiting = std::thread::spawn(move || mark(&mut writer, &next, None));
+    rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    commit(&repo, "a", "newer\n");
+    other.execute_batch("ROLLBACK").unwrap();
+    let err = waiting.join().unwrap().unwrap_err();
+    assert!(err.to_string().contains("HEAD changed"), "{err}");
+    assert_eq!(load(&other), old);
+    let fresh = review_git::snapshot(&since, old).unwrap();
+    let mut reopened = rusqlite::Connection::open(&db).unwrap();
+    let denied = review_store::mark(&mut reopened, &fresh, None, || anyhow::bail!("excluded"));
+    assert_eq!(denied.unwrap_err().to_string(), "excluded");
+    assert_eq!(load(&other), fresh.baseline);
+    reopened
+        .execute_batch(
+            "CREATE TEMP TRIGGER fail_after_update AFTER UPDATE ON reviewed_baselines
+         BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END;",
+        )
+        .unwrap();
+    let write = mark(&mut reopened, &fresh, None);
+    assert!(write
+        .unwrap_err()
+        .to_string()
+        .contains("simulated write failure"));
+    assert_eq!(load(&other), fresh.baseline);
+    reopened
+        .execute_batch("DROP TRIGGER fail_after_update")
+        .unwrap();
+    mark(&mut reopened, &fresh, None).unwrap();
+    assert_eq!(load(&other).unwrap().head, fresh.head.unwrap());
 }

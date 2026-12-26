@@ -396,6 +396,11 @@ msgid "review.base"
 msgstr "比較元リビジョン"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.reconnected"
+msgstr "このリポジトリにレビュー基準を紐付けました。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.image.beforeAlt"
 msgstr "変更前"
@@ -1673,6 +1678,11 @@ msgstr "最近の履歴が対象 · 全履歴未確認のリポジトリ {count}
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.reconnect"
+msgstr "基準を再接続…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "更新"
 
@@ -2153,6 +2163,11 @@ msgid "settings.repositories.identityMismatch"
 msgstr "このフォルダーには別の Git リポジトリがあります。置き換えの詳細を確認してから確定してください。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.newClone"
+msgstr "このパスのリポジトリが変わりました。コミットは同じですが、レビュー基準は以前のリポジトリに紐付いています。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.unsupported"
 msgstr "このインストールでは gitwink 内からアップデートを確認できません。"
@@ -2278,6 +2293,11 @@ msgid "settings.support.forum"
 msgstr "使い方の質問・機能の提案（Discord）"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmReconnect"
+msgstr "このリポジトリの {head} を基準にしますか？ このブランチの以前のリポジトリとの紐付けを置き換えます。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.inspect"
 msgstr "現在のリポジトリを使用…"
@@ -2286,6 +2306,11 @@ msgstr "現在のリポジトリを使用…"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.useCurrentAria"
 msgstr "{repo} のフォルダーに現在あるリポジトリを使用"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.connect"
+msgstr "このリポジトリに接続"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts

@@ -146,12 +146,17 @@ pub fn snapshot(
             }
             _ => false,
         };
+    // Re-cloning into the same path can keep the exact branch and HEAD.
+    // Rebinding that identity must be explicit, including in a one-commit
+    // repository that has no earlier revision to compare. A user-entered
+    // empty range never offers a write.
+    let same_baseline_head = baseline.as_ref().map(|b| &b.head) == selected_head.as_ref();
+    let reconnect = baseline_status == "repository_changed" && same_baseline_head;
     let can_reset_baseline = at_head
-        && mode == "range"
         && baseline.is_some()
-        && base != selected_head
         && !can_mark_reviewed
-        && baseline.as_ref().map(|b| &b.head) != selected_head.as_ref();
+        && ((mode == "range" && base != selected_head && (!same_baseline_head || reconnect))
+            || (mode == "sinceReviewed" && reconnect));
     Ok(ReviewSnapshot {
         id: crate::control::parser::new_request_id(),
         repo_path: request.repo_path().into(),

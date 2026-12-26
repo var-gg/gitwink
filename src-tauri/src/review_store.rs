@@ -38,6 +38,7 @@ pub fn mark(
     conn: &mut Connection,
     snapshot: &ReviewSnapshot,
     reset_from: Option<&str>,
+    check_active: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     match reset_from {
         None if snapshot.can_mark_reviewed => {}
@@ -49,7 +50,6 @@ pub fn mark(
                     .is_some_and(|old| old.head == from) => {}
         _ => bail!("Review from the saved baseline or explicitly confirm moving it."),
     }
-    review_git::validate(snapshot)?;
     save(
         conn,
         &snapshot.repo_path,
@@ -62,20 +62,29 @@ pub fn mark(
                 .clone()
                 .context("No commit to mark reviewed")?,
         },
+        || {
+            check_active()?;
+            review_git::validate(snapshot)?;
+            Ok(())
+        },
     )
 }
 
-pub fn save(
+pub(crate) fn save(
     conn: &mut Connection,
     path: &str,
     branch: &str,
     expected: Option<&ReviewBaseline>,
     next: &ReviewBaseline,
+    validate: impl FnOnce() -> Result<()>,
 ) -> Result<()> {
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     if load(&tx, path, branch)?.as_ref() != expected {
         bail!("Review baseline changed in another window. Refresh before marking reviewed.");
     }
+    // Acquiring the write lock may have taken several seconds. Recheck the
+    // catalog and the actual Git state after that wait, just before writing.
+    validate()?;
     tx.execute(
         "INSERT INTO reviewed_baselines(repo_path,branch,identity,head) VALUES(?1,?2,?3,?4)
         ON CONFLICT(repo_path,branch) DO UPDATE SET identity=excluded.identity,head=excluded.head",

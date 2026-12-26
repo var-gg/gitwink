@@ -396,6 +396,11 @@ msgid "review.base"
 msgstr "기준 커밋"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.reconnected"
+msgstr "이 저장소에 검토 기준을 연결했습니다."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.image.beforeAlt"
 msgstr "변경 전"
@@ -1673,6 +1678,11 @@ msgstr "최근 이력 기준 · 저장소 {count}개의 전체 이력 미확인"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.reconnect"
+msgstr "기준 다시 연결…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "새로고침"
 
@@ -2153,6 +2163,11 @@ msgid "settings.repositories.identityMismatch"
 msgstr "이 폴더에는 이제 다른 Git 저장소가 있습니다. 교체 세부 정보를 검토한 뒤 확인하세요."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.newClone"
+msgstr "이 경로의 저장소가 바뀌었습니다. 커밋은 같지만 검토 기준은 이전 저장소에 연결돼 있습니다."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.unsupported"
 msgstr "이 설치 방식에서는 gitwink 안에서 업데이트를 확인할 수 없습니다."
@@ -2278,6 +2293,11 @@ msgid "settings.support.forum"
 msgstr "사용법 질문·기능 제안 (Discord)"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmReconnect"
+msgstr "이 저장소의 {head}에서 검토를 이어갈까요? 이 브랜치의 이전 저장소 연결이 교체됩니다."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.inspect"
 msgstr "현재 저장소 사용…"
@@ -2286,6 +2306,11 @@ msgstr "현재 저장소 사용…"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.useCurrentAria"
 msgstr "{repo} 폴더에 현재 있는 저장소 사용"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.connect"
+msgstr "이 저장소에 연결"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts

@@ -134,6 +134,8 @@ export function ReviewApp() {
     } catch (e) { if (id === generation.current) setError(String(e)); }
     finally { if (id === generation.current) setBusy(false); }
   }
+  const reconnect = snapshot?.baselineStatus === "repository_changed"
+    && snapshot.baseline?.head === snapshot.head && snapshot.canResetBaseline;
   async function mark(resetFrom: string | null = null) {
     if (!snapshot || busy || dirty) return;
     if (resetFrom === null ? !snapshot.canMarkReviewed : resetId !== snapshot.id || !snapshot.canResetBaseline) return;
@@ -142,7 +144,7 @@ export function ReviewApp() {
     try {
       await markReviewed(snapshot.id, resetFrom);
       if (id !== generation.current) return;
-      setNotice(i18n._(resetFrom ? m.moved : m.saved));
+      setNotice(i18n._(reconnect ? m.reconnected : resetFrom ? m.moved : m.saved));
       setRequest({ kind: "sinceReviewed", repoPath: snapshot.repoPath });
     } catch (e) { if (id === generation.current) setError(String(e)); }
     finally { if (id === generation.current) setBusy(false); }
@@ -177,20 +179,21 @@ export function ReviewApp() {
     {!dirty && snapshot?.canResetBaseline && snapshot.baseline && snapshot.head &&
       <div className="review-notice review-baseline" role="status">
         {resetId === snapshot.id ? <>
-          <span>{translate(i18n, m.confirmMove, {
+          <span>{reconnect ? translate(i18n, m.confirmReconnect, { head: snapshot.head.slice(0, 10) })
+            : translate(i18n, m.confirmMove, {
             from: snapshot.baseline.head.slice(0, 10), to: snapshot.head.slice(0, 10),
           })}</span>
           <button disabled={busy} onClick={() => setResetId(null)}>{i18n._(m.cancel)}</button>
-          <button disabled={busy} onClick={() => void mark(snapshot.baseline!.head)}>{i18n._(m.replaceBaseline)}</button>
+          <button disabled={busy} onClick={() => void mark(snapshot.baseline!.head)}>{i18n._(reconnect ? m.connect : m.replaceBaseline)}</button>
         </> : <>
-          <span>{i18n._(snapshot.baselineStatus === "ready" ? m.differentBase : m.diverged)}</span>
+          <span>{i18n._(reconnect ? m.newClone : snapshot.baselineStatus === "ready" ? m.differentBase : m.diverged)}</span>
           {snapshot.baselineStatus === "ready" && <button disabled={busy} onClick={() => {
             setNotice(null); setRequest({ kind: "sinceReviewed", repoPath: snapshot.repoPath });
           }}>{i18n._(m.includeEarlier)}</button>}
-          <button disabled={busy} onClick={() => setResetId(snapshot.id)}>{i18n._(m.moveBaseline)}</button>
+          <button disabled={busy} onClick={() => setResetId(snapshot.id)}>{i18n._(reconnect ? m.reconnect : m.moveBaseline)}</button>
         </>}
       </div>}
-    {snapshot?.mode === "sinceReviewed" && snapshot.baselineStatus !== "ready" &&
+    {snapshot?.mode === "sinceReviewed" && !reconnect && snapshot.baselineStatus !== "ready" &&
       <div className="review-notice">{i18n._(snapshot.baselineStatus === "missing" ? m.missing : m.diverged)}</div>}
     {notice && <div className="review-notice" role="status">{notice}</div>}
     {error && <div className="review-error" role="alert">{i18n._(m.failed)}<pre>{error}</pre></div>}

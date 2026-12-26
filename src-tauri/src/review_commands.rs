@@ -162,8 +162,9 @@ pub async fn review_mark_reviewed(
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         (|| -> Result<()> {
             let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
-            check_active(&app, &snapshot.repo_path)?;
-            review_store::mark(&mut store(&app)?, &snapshot, reset_from.as_deref())
+            review_store::mark(&mut store(&app)?, &snapshot, reset_from.as_deref(), || {
+                check_active(&app, &snapshot.repo_path)
+            })
         })()
         .map_err(|e| e.to_string())
     })

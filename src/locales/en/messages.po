@@ -396,6 +396,11 @@ msgid "review.base"
 msgstr "Base revision"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.reconnected"
+msgstr "Baseline connected to this repository."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.image.beforeAlt"
 msgstr "before"
@@ -1673,6 +1678,11 @@ msgstr "Recent history · {count, plural, one {# repository not fully checked} o
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.reconnect"
+msgstr "Reconnect baseline…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.refresh"
 msgstr "Refresh"
 
@@ -2153,6 +2163,11 @@ msgid "settings.repositories.identityMismatch"
 msgstr "This folder now contains a different Git repository. Review the replacement details before confirming."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.newClone"
+msgstr "This folder now contains a different repository at the same commit. Its review history is separate."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.unsupported"
 msgstr "This installation does not support checks inside gitwink."
@@ -2278,6 +2293,11 @@ msgid "settings.support.forum"
 msgstr "Usage questions and feature requests (Discord)"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmReconnect"
+msgstr "Use {head} as the baseline for this repository? This replaces the previous repository’s link for this branch."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.inspect"
 msgstr "Use current repo…"
@@ -2286,6 +2306,11 @@ msgstr "Use current repo…"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.useCurrentAria"
 msgstr "Use the current repository in {repo}'s folder"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.connect"
+msgstr "Use this repository"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts

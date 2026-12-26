@@ -140,6 +140,20 @@ it("offers the earlier changes and only resets a different baseline after a sepa
   expect(ipc.reviewSnapshot).toHaveBeenLastCalledWith({ kind: "sinceReviewed", repoPath: "/repo" });
 });
 
+it("requires a separate confirmation to bind a replaced clone at the same HEAD", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue({ ...range, mode: "sinceReviewed", base: "C", files: [],
+    baseline: { identity: "previous", head: "C" }, baselineStatus: "repository_changed",
+    canMarkReviewed: false, canResetBaseline: true });
+  await open({ kind: "sinceReviewed", repoPath: "/repo" });
+  expect(container.querySelector(".review-primary")).toBeNull();
+  expect(find(".review-baseline").textContent).toContain("different repository");
+  await click(".review-baseline button");
+  expect(find(".review-baseline").textContent).toContain("Use C as the baseline");
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+  await click(".review-baseline button:last-child");
+  expect(ipc.markReviewed).toHaveBeenCalledExactlyOnceWith("snapshot", "C");
+});
+
 it("loads one untracked path on explicit access and keeps over-budget files out of the batch", async () => {
   const deferred: ipc.ReviewFile = { ...files[2], untrackedState: "deferred" };
   const large: ipc.ReviewFile = { ...file("capture.bin", "untracked"), untrackedState: "size_limit" };
