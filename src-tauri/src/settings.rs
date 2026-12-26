@@ -20,7 +20,14 @@ mod intro_tests;
 /// a whole-file read-modify-write: without one lock around the full
 /// round-trip, two interleaved writers silently drop each other's fields
 /// (drag the panel while the Settings slider saves → ui_scale snaps back).
-static SETTINGS_IO: Mutex<()> = Mutex::new(());
+static SETTINGS_IO: Mutex<SettingsIo> = Mutex::new(SettingsIo { unseeded: false });
+
+#[derive(Default)]
+struct SettingsIo {
+    // Set only after absence of all earlier profile artifacts was proven.
+    // An initial write failure must not turn a new install into an upgrade.
+    unseeded: bool,
+}
 
 /// Default global hotkey to summon the panel. Users can override via the
 /// `panel_hotkey` field in settings.json — see DEFAULT_PANEL_HOTKEY usage
@@ -209,23 +216,20 @@ fn parse_or_bak(path: &std::path::Path, bytes: &[u8]) -> Settings {
 /// EXISTING file we merely failed to READ (AV lock, transient IO error) is
 /// an abort, not a default: returning defaults there would let the very
 /// next save overwrite settings that are still intact on disk.
-fn load_for_update(app: &AppHandle) -> Result<Settings> {
-    let path = settings_path(app)?;
+fn load_for_update(path: &std::path::Path, unseeded: bool) -> Result<Settings> {
     let bytes = match fs::read(&path) {
         Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(Settings::default());
+            return Ok(Settings {
+                panel_intro_v1: unseeded.then(|| "pending".to_string()),
+                ..Settings::default()
+            });
         }
         Err(e) => {
             return Err(e).with_context(|| format!("read {}", path.display()));
         }
     };
     Ok(parse_or_bak(&path, &bytes))
-}
-
-fn save_unlocked(app: &AppHandle, settings: &Settings) -> Result<()> {
-    let path = settings_path(app)?;
-    save_file(&path, settings)
 }
 
 fn save_file(path: &std::path::Path, settings: &impl Serialize) -> Result<()> {
@@ -254,13 +258,13 @@ fn save_file(path: &std::path::Path, settings: &impl Serialize) -> Result<()> {
 // Called before opening the catalog or starting any settings writers. A
 // read/parse failure must never be interpreted as an empty installation.
 pub(crate) fn prepare_panel_intro(app: &AppHandle) -> Result<bool> {
-    let _guard = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
+    let mut io = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
     let path = settings_path(app)?;
     let review = app.path().app_data_dir()?.join("review.sqlite");
-    prepare_intro_file(&path, &review)
+    prepare_intro_file(&path, &review, &mut io)
 }
 
-fn prepare_intro_file(path: &std::path::Path, review: &std::path::Path) -> Result<bool> {
+fn prepare_intro_file(path: &std::path::Path, review: &std::path::Path, io: &mut SettingsIo) -> Result<bool> {
     if path.try_exists()? {
         let profile: Settings = serde_json::from_slice(&fs::read(path)?)?;
         return Ok(profile.panel_intro_v1.as_deref() == Some("pending"));
@@ -277,17 +281,40 @@ fn prepare_intro_file(path: &std::path::Path, review: &std::path::Path) -> Resul
     }
     // Save the invitation even on a background/control start. The cache
     // created later today must not turn that installation into an upgrade.
-    let profile = Settings {
-        panel_intro_v1: Some("pending".into()),
-        ..Settings::default()
-    };
-    save_file(path, &profile)?;
+    io.unseeded = true;
+    if let Err(error) = seed_pending(path, io) {
+        eprintln!("gitwink: first settings write deferred ({error:#})");
+    }
     Ok(true)
 }
 
+fn seed_pending(path: &std::path::Path, io: &mut SettingsIo) -> Result<()> {
+    if io.unseeded {
+        if !path.try_exists()? {
+            save_file(path, &Settings {
+                panel_intro_v1: Some("pending".into()),
+                ..Settings::default()
+            })?;
+        }
+        io.unseeded = false;
+    }
+    Ok(())
+}
+
+pub(crate) fn retry_panel_intro_seed(app: &AppHandle) {
+    let mut io = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
+    if io.unseeded {
+        if let Ok(path) = settings_path(app) {
+            let _ = seed_pending(&path, &mut io);
+        }
+    }
+}
+
 pub(crate) fn acknowledge_panel_intro(app: &AppHandle) -> Result<()> {
-    let _guard = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
-    acknowledge_intro_file(&settings_path(app)?)
+    let mut io = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
+    let path = settings_path(app)?;
+    seed_pending(&path, &mut io)?;
+    acknowledge_intro_file(&path)
 }
 
 fn acknowledge_intro_file(path: &std::path::Path) -> Result<()> {
@@ -303,10 +330,13 @@ fn acknowledge_intro_file(path: &std::path::Path) -> Result<()> {
 /// save_* helper goes through here so concurrent writers serialize on the
 /// whole round-trip, not just the final write.
 fn update_with(app: &AppHandle, mutate: impl FnOnce(&mut Settings)) -> Result<()> {
-    let _guard = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
-    let mut s = load_for_update(app)?;
+    let mut io = SETTINGS_IO.lock().unwrap_or_else(|p| p.into_inner());
+    let path = settings_path(app)?;
+    let mut s = load_for_update(&path, io.unseeded)?;
     mutate(&mut s);
-    save_unlocked(app, &s)
+    save_file(&path, &s)?;
+    io.unseeded = false;
+    Ok(())
 }
 
 pub fn save_panel_position(app: &AppHandle, x: i32, y: i32) {

@@ -1,5 +1,36 @@
-use super::{acknowledge_intro_file, prepare_intro_file, Settings};
+use super::{acknowledge_intro_file, seed_pending, Settings, SettingsIo};
 use std::fs;
+
+fn prepare_intro_file(path: &std::path::Path, review: &std::path::Path) -> anyhow::Result<bool> {
+    super::prepare_intro_file(path, review, &mut SettingsIo::default())
+}
+
+#[test]
+fn panel_intro_failed_initial_creation_survives_cache_start_and_later_settings_writes() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("settings.json");
+    let blocked = path.with_extension("json.tmp");
+    let mut io = SettingsIo { unseeded: true };
+    fs::create_dir(&blocked).unwrap();
+    assert!(seed_pending(&path, &mut io).is_err());
+    assert!(io.unseeded && !path.exists());
+    fs::write(path.with_file_name("cache.db"), b"started").unwrap();
+    let prefs = super::load_for_update(&path, io.unseeded).unwrap();
+    assert_eq!(prefs.panel_intro_v1.as_deref(), Some("pending"));
+    fs::remove_dir(&blocked).unwrap();
+    seed_pending(&path, &mut io).unwrap();
+    assert!(!io.unseeded);
+    assert!(prepare_intro_file(&path, &temp.path().join("review.sqlite")).unwrap());
+    acknowledge_intro_file(&path).unwrap();
+    // A profile created outside this process while the seed was blocked
+    // retains ownership of its state.
+    io.unseeded = true;
+    fs::write(&path, b"{}").unwrap();
+    seed_pending(&path, &mut io).unwrap();
+    assert!(!io.unseeded);
+    assert!(acknowledge_intro_file(&path).is_err());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "{}");
+}
 
 #[test]
 fn panel_intro_survives_quiet_start_and_preserves_later_preferences() {

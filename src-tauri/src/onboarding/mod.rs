@@ -151,6 +151,9 @@ pub(crate) fn panel_ready(window: WebviewWindow) -> Result<IntroFrame, String> {
         return Err("panel only".into());
     }
     let app = window.app_handle();
+    // The profile may have been briefly locked at startup. Retry at this
+    // handshake, even when a control/background start remains quiet.
+    settings::retry_panel_intro_seed(app);
     let state = app.state::<Introduction>();
     let args = std::env::args_os()
         .map(|arg| arg.to_string_lossy().into_owned())
