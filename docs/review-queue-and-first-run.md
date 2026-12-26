@@ -1,8 +1,9 @@
 # Review queue and first run
 
-**Product proposal, 2026-12-27.** These screens have no runtime effect. The
-[current behavior](architecture.md) and the
-[original work review scope](work-review-plan.md) are separate references.
+**0.14.0 behavior and acceptance plan, 2026-12-27.** First review, the
+optional queue and the introduction are implemented. The moderated pilot
+and timeline folding below remain proposals. See the [architecture](architecture.md)
+and the [original work review scope](work-review-plan.md).
 
 ## Two outcomes to test
 
@@ -154,15 +155,17 @@ from the per-worktree review baseline.
 | Existing profile or subsequent cold start | Preserve normal tray start | No automatic introduction |
 | Conflicting signals or failed show | Prefer the target already in progress. On ambiguous origin stay in the tray | Retry on the next explicit summon, without an idle retry loop |
 
-**Implementation prerequisite.** The current parser distinguishes a control
-invocation from the ordinary path. An empty argument list alone cannot tell
-an interactive launch from an arbitrary login shortcut. Before enabling
-automatic display, classify app-owned foreground, background and relaunch
-entry points on Windows and macOS, including packaged and standalone
-variants. Validate the OS activation signal or pass an explicit launch
-intent where the app controls the entry point. Keep an unclassified launch
-quiet and surface the introduction on the next explicit summon. Do not
-introduce a login item as part of this project.
+**Launch classification.** A bare executable path is ambiguous. Windows
+checks [shortcut startup information](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ns-processthreadsapi-startupinfoa)
+for a visible Start Menu, Desktop or taskbar shortcut outside Startup.
+Packaged Windows launches require an ordinary, non-prelaunch
+[Launch activation](https://learn.microsoft.com/en-us/uwp/api/windows.applicationmodel.appinstance.getactivatedeventargs).
+macOS samples activity before the runtime can activate the app, then checks
+the [default launch key](https://developer.apple.com/documentation/appkit/nsapplication/launchisdefaultuserinfokey)
+and an open-application event without a login or service reason.
+An unknown cold start stays quiet. The next explicit summon can show the
+pending introduction. A standalone `--show-panel` requests a summon and
+updater restarts use `--background`. No login item is installed.
 
 Use a single pending launch token. A newer control delivery wins until
 presentation. Make visibility and frontend readiness a handshake so a
@@ -223,7 +226,8 @@ pinned mode, and a failed global shortcut.
 
 ## 3. Delivery and decision criteria
 
-These are proposed checks. No user study or feature rollout is implied.
+The first three rows describe implementation checks. The fourth is a
+proposed study. Automated scenarios do not establish user success rates.
 
 | Slice | Implementation boundary | Exit check |
 | --- | --- | --- |

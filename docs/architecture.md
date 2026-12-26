@@ -76,8 +76,29 @@
 
 - [Update delivery](update-delivery.md) — distribution matrix, capability
   boundary and provider safety invariants.
-- [Review queue and first run](review-queue-and-first-run.md) — product
-  proposal and acceptance scenarios. These views are not enabled in the app.
+- [Review queue and first run](review-queue-and-first-run.md) — launch
+  behavior, checkout states, acceptance scenarios and proposed pilot.
+
+### Panel and first review
+
+- Timeline is the default. Opening the queue copies the current repository
+  scope. Queue selection is temporary. Time, author, branch, file history
+  and search belong to the timeline. Leaving the queue restores its context.
+- The panel requests current checkout metadata while the queue is active or
+  for a single introduction target. Two local workers check branch tips and
+  ancestry. A separate, explicit retry handles deferred drives. Invalidation
+  drops stale results. Opening a row rechecks its saved point, path, identity,
+  full ref and HEAD before computing the comparison.
+- The optional `panel_intro_v1` setting is prepared before cache creation.
+  Existing profiles without it retain their previous tray behavior. A fresh
+  profile stays pending until the visible panel paints the hint and returns
+  its current token. Hiding or receiving a targeted request cancels the token.
+- A new branch offers the latest commit (first parent or empty tree), current
+  changes and an explicit range. Opening a comparison does not save a point.
+  Queries use a read-only database or an empty in-memory schema. When SQLite
+  reports a hot rollback journal, let SQLite recover the existing file and
+  reopen it read-only. Propagate other errors. Only a confirmed action can
+  create a persistent review database.
 
 ### Search and history
 

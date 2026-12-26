@@ -144,6 +144,14 @@ agent commits  →  tray click  →  inline expand  →  "Copy as AI context"
 - Copy as AI context — `c` key or button — produces a markdown block
   with the commit, file list, and (if small enough) full diff, ready
   to paste into Claude / Codex / Cursor.
+- **Timeline** stays the default. A fresh profile shows how to reopen the
+  panel when you first summon it. Choose a folder, paste a local path or
+  pick a discovered checkout. You can view the latest commit, current
+  changes or an exact range before saving a starting point.
+- **Review queue** uses the selected repositories across all dates. The
+  number counts checkouts whose branch advanced from its saved point.
+  Open a row to see the net change. Other branches and linked worktrees
+  keep their own progress. Press Esc to return to the timeline.
 - Work review — compare two exact commits, see net changes since a saved
   reviewed baseline, or inspect staged/unstaged/untracked changes separately.
   Select a repository, then **Review work**. To advance an existing baseline,
