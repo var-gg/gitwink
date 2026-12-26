@@ -154,6 +154,10 @@ export const diffMessages = {
     message: "Re-align the two sides",
   }),
 
+  mode: msg({ id: "diff.mode", message: "File mode" }),
+  executableAdded: msg({ id: "diff.executableAdded", message: "Executable bit added" }),
+  executableRemoved: msg({ id: "diff.executableRemoved", message: "Executable bit removed" }),
+  noNewline: msg({ id: "diff.noNewline", message: "No newline at end of file" }),
   noText: msg({ id: "diff.text.none", message: "No textual diff." }),
   find: msg({ id: "diff.find.placeholder", message: "Find in diff…" }),
   findAria: msg({ id: "diff.find.aria", message: "Find in diff" }),

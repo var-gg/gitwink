@@ -95,7 +95,7 @@ export function SideBySideDiff({ text, filePath, fileKey, locked }: Props) {
 
   // Parse → flat items + overview segments. Memoized so dragging the splitter
   // (which we keep off React entirely, below) or a scroll never reparses.
-  const { items, segments, parseError, parsing } = useParsedDiff(text);
+  const { items, segments, modeChanges, parseError, parsing } = useParsedDiff(text);
   const hasRows = items.length > 0 && !parseError;
 
   // Prefix-sum of row tops: offsets[i] is the pixel top of row i, offsets[n]
@@ -497,8 +497,15 @@ export function SideBySideDiff({ text, filePath, fileKey, locked }: Props) {
 
   if (parsing && items.length === 0) return <div className="diff-loading" role="status">{i18n._(diffMessages.loading)}</div>;
 
+  const modes = modeChanges?.length ? <div className="sbs-modes">
+    {modeChanges.map(({ from, to }, i) => <span key={i}>
+      {i18n._(from === "100644" && to === "100755" ? diffMessages.executableAdded
+        : from === "100755" && to === "100644" ? diffMessages.executableRemoved : diffMessages.mode)}
+      {" "}<code>{from} → {to}</code>
+    </span>)}
+  </div> : null;
   if (items.length === 0) {
-    return <div className="sbs-empty">{i18n._(diffMessages.noText)}</div>;
+    return modes ?? <div className="sbs-empty">{i18n._(diffMessages.noText)}</div>;
   }
 
   // Largest row index whose top edge is <= y. Binary search → O(log n) per tick.
@@ -606,7 +613,7 @@ export function SideBySideDiff({ text, filePath, fileKey, locked }: Props) {
     "--sbs-r": `${1 - split}fr`,
   } as React.CSSProperties;
 
-  return (
+  const columns = (
     <div className="sbs">
       {findOpen && (
         <div className="sbs-find" role="search">
@@ -703,6 +710,7 @@ export function SideBySideDiff({ text, filePath, fileKey, locked }: Props) {
       )}
     </div>
   );
+  return <div className="sbs-stack">{modes}{columns}</div>;
 }
 
 interface LineProps {
@@ -717,6 +725,11 @@ interface LineProps {
   findHit: boolean;
   /** Row is the CURRENT find hit (stronger ring). */
   findCurrent: boolean;
+}
+
+function EndOfFileNotice() {
+  const { i18n } = useLingui();
+  return <span className="sbs-eof">{i18n._(diffMessages.noNewline)}</span>;
 }
 
 // Memoized so a window slide (or any parent re-render) only touches rows that
@@ -793,24 +806,27 @@ const Line = memo(function Line({
     >
       <span className="sbs-num">{side.lineNum ?? ""}</span>
       <span className="sbs-sign">{sign}</span>
-      {highlighted ? (
-        <span
-          className="sbs-text sbs-text-shiki"
-          // Shiki output is trusted — we built it locally from our diff text.
-          dangerouslySetInnerHTML={{ __html: highlighted }}
-        />
-      ) : (
-        <span className="sbs-text">
-          {shown}
-          {overCap && (
-            <span className="sbs-line-truncated">
-              {" "}
-              … +{(raw.length - LINE_RENDER_CAP).toLocaleString()} chars (render
-              truncated)
-            </span>
-          )}
-        </span>
-      )}
+      <span>
+        {highlighted ? (
+          <span
+            className="sbs-text sbs-text-shiki"
+            // Shiki output is trusted — we built it locally from our diff text.
+            dangerouslySetInnerHTML={{ __html: highlighted }}
+          />
+        ) : (
+          <span className="sbs-text">
+            {shown}
+            {overCap && (
+              <span className="sbs-line-truncated">
+                {" "}
+                … +{(raw.length - LINE_RENDER_CAP).toLocaleString()} chars (render
+                truncated)
+              </span>
+            )}
+          </span>
+        )}
+        {side.noNewline && <EndOfFileNotice />}
+      </span>
     </div>
   );
 });

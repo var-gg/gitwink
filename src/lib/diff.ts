@@ -13,6 +13,7 @@ export interface DiffSide {
   lineNum: number | null;
   text: string;
   type: DiffLineType;
+  noNewline?: boolean;
 }
 
 export interface DiffRow {
@@ -27,13 +28,17 @@ export interface DiffHunk {
 
 const BLANK: DiffSide = { lineNum: null, text: "", type: null };
 
-export function parseDiff(unified: string): { hunks: DiffHunk[] } {
+export function parseDiff(unified: string) {
   const lines = unified.split("\n");
   const hunks: DiffHunk[] = [];
   let cur: DiffHunk | null = null;
   let oldLine = 0;
   let newLine = 0;
-  let pendingDeletes: { lineNum: number; text: string }[] = [];
+  let pendingDeletes: DiffSide[] = [];
+  const modeChanges: { from: string; to: string }[] = [];
+  let oldMode: string | undefined;
+  let lastLeft: DiffSide | undefined;
+  let lastRight: DiffSide | undefined;
 
   let deleteCursor = 0;
 
@@ -42,7 +47,7 @@ export function parseDiff(unified: string): { hunks: DiffHunk[] } {
     while (deleteCursor < pendingDeletes.length) {
       const d = pendingDeletes[deleteCursor++];
       cur.rows.push({
-        left: { lineNum: d.lineNum, text: d.text, type: "delete" },
+        left: d,
         right: BLANK,
       });
     }
@@ -59,6 +64,7 @@ export function parseDiff(unified: string): { hunks: DiffHunk[] } {
         oldLine = parseInt(m[1], 10);
         newLine = parseInt(m[2], 10);
       }
+      lastLeft = lastRight = undefined;
       cur = { header: raw, rows: [] };
       pendingDeletes = [];
       continue;
@@ -69,9 +75,26 @@ export function parseDiff(unified: string): { hunks: DiffHunk[] } {
       flushDeletes();
       if (cur) hunks.push(cur);
       cur = null;
+      oldMode = undefined;
       continue;
     }
-    if (!cur) continue;
+    if (!cur) {
+      const mode = /^(old|new) mode ([0-7]{6})\r?$/.exec(raw);
+      if (mode?.[1] === "old") oldMode = mode[2];
+      if (mode?.[1] === "new" && oldMode) {
+        modeChanges.push({ from: oldMode, to: mode[2] });
+        oldMode = undefined;
+      }
+      continue;
+    }
+    // Mark the preceding input side, even when a deletion is still waiting
+    // for its partner. Never attach metadata to the shared BLANK object.
+    if (raw.startsWith("\\ No newline at end of file")) {
+      if (lastLeft) lastLeft.noNewline = true;
+      if (lastRight) lastRight.noNewline = true;
+      continue;
+    }
+    lastLeft = lastRight = undefined;
     // NOTE: "--- "/"+++ " are deliberately NOT skipped in-hunk — a deleted
     // line whose content starts with "-- " (an SQL/Lua/Haskell comment)
     // arrives as "--- …" and an added "++ " line as "+++ …"; skipping them
@@ -83,33 +106,26 @@ export function parseDiff(unified: string): { hunks: DiffHunk[] } {
     const origin = raw.charAt(0);
     const text = raw.slice(1);
     if (origin === "-") {
-      pendingDeletes.push({ lineNum: oldLine, text });
+      lastLeft = { lineNum: oldLine, text, type: "delete" };
+      pendingDeletes.push(lastLeft);
       oldLine++;
     } else if (origin === "+") {
-      if (deleteCursor < pendingDeletes.length) {
-        const d = pendingDeletes[deleteCursor++];
-        cur.rows.push({
-          left: { lineNum: d.lineNum, text: d.text, type: "delete" },
-          right: { lineNum: newLine, text, type: "add" },
-        });
-      } else {
-        cur.rows.push({
-          left: BLANK,
-          right: { lineNum: newLine, text, type: "add" },
-        });
-      }
+      lastRight = { lineNum: newLine, text, type: "add" };
+      cur.rows.push({
+        left: deleteCursor < pendingDeletes.length ? pendingDeletes[deleteCursor++] : BLANK,
+        right: lastRight,
+      });
       newLine++;
     } else if (origin === " ") {
       flushDeletes();
-      cur.rows.push({
-        left: { lineNum: oldLine, text, type: "context" },
-        right: { lineNum: newLine, text, type: "context" },
-      });
+      lastLeft = { lineNum: oldLine, text, type: "context" };
+      lastRight = { lineNum: newLine, text, type: "context" };
+      cur.rows.push({ left: lastLeft, right: lastRight });
       oldLine++;
       newLine++;
     }
   }
   flushDeletes();
   if (cur) hunks.push(cur);
-  return { hunks };
+  return { hunks, modeChanges };
 }

@@ -851,6 +851,16 @@ msgid "settings.repositories.intro"
 msgstr "除外したリポジトリは検出対象から外れ、パネルにも表示されませんが、フォルダー、ピン状態、ブランチ設定はそのまま保持されます。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.executableAdded"
+msgstr "実行権限を追加"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.executableRemoved"
+msgstr "実行権限を削除"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.exitFileHistory"
 msgstr "ファイル履歴を終了"
@@ -909,6 +919,11 @@ msgstr "origin を fetch 中"
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.fetchingTitle"
 msgstr "origin を fetch 中…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.mode"
+msgstr "ファイルモード"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1385,6 +1400,11 @@ msgstr "完全に読み取れた履歴に一致するコミットはありませ
 #: src/i18n/messages/panel.ts
 msgid "panel.single.noMatchLimited"
 msgstr "この範囲で最近読み込んだ {limit}件のコミットには一致するものがありません。古いコミットは未確認です。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.noNewline"
+msgstr "ファイル末尾に改行なし"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts

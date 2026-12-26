@@ -3020,11 +3020,20 @@ body,
 /* side-by-side diff — two columns, each with its own horizontal scroll,
    kept in sync via JS so dragging one column scrolls the other. */
 
+.sbs-stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 .sbs {
+  min-height: 0;
+  flex: 1;
   font-family: var(--diff-font-family, ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, monospace);
   font-size: calc(12px * var(--ui-scale, 1));
   line-height: 1.45;
-  height: 100%;
   display: flex;
   /* Anchor for the Ctrl+F find bar overlay. */
   position: relative;
@@ -3123,6 +3132,25 @@ body,
     background: rgba(235, 195, 80, 0.26);
     box-shadow: inset 0 0 0 1px rgba(235, 190, 90, 0.7);
   }
+}
+
+.sbs-modes {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--accent, #608ce6) 11%, transparent);
+  font-size: calc(12px * var(--ui-scale, 1));
+}
+
+.sbs-eof {
+  margin-inline-start: 1.2em;
+  padding: 0 .5em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: .85em;
+  user-select: none;
 }
 
 .sbs-empty {

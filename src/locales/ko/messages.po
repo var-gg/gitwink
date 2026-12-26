@@ -851,6 +851,16 @@ msgid "settings.repositories.intro"
 msgstr "제외된 저장소는 검색 대상에서 무시되고 패널에서도 사라지지만, 폴더와 고정 상태, 브랜치 설정은 그대로 유지됩니다."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.executableAdded"
+msgstr "실행 권한 추가"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.executableRemoved"
+msgstr "실행 권한 제거"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.exitFileHistory"
 msgstr "파일 히스토리 나가기"
@@ -909,6 +919,11 @@ msgstr "origin에서 가져오는 중"
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.fetchingTitle"
 msgstr "origin에서 가져오는 중…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.mode"
+msgstr "파일 모드"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1385,6 +1400,11 @@ msgstr "완전히 읽을 수 있었던 히스토리에 조건과 맞는 커밋�
 #: src/i18n/messages/panel.ts
 msgid "panel.single.noMatchLimited"
 msgstr "이 범위에서 최근에 불러온 커밋 {limit}개에는 조건과 맞는 항목이 없습니다. 더 오래된 커밋은 확인하지 않았습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.noNewline"
+msgstr "파일 끝 줄바꿈 없음"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts

@@ -851,6 +851,16 @@ msgid "settings.repositories.intro"
 msgstr "Excluded repositories are ignored by discovery and removed from the panel, but their folders, pin state, and branch preferences remain intact."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.executableAdded"
+msgstr "Executable bit added"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.executableRemoved"
+msgstr "Executable bit removed"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.exitFileHistory"
 msgstr "Exit file history"
@@ -909,6 +919,11 @@ msgstr "Fetching origin"
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.fetchingTitle"
 msgstr "Fetching origin…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.mode"
+msgstr "File mode"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -1385,6 +1400,11 @@ msgstr "No matching commits in the history that could be read completely."
 #: src/i18n/messages/panel.ts
 msgid "panel.single.noMatchLimited"
 msgstr "No matching commits in the latest {limit} loaded for this scope. Older commits haven't been checked."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/diff.ts
+msgid "diff.noNewline"
+msgstr "No newline at end of file"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts

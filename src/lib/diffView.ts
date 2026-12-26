@@ -3,7 +3,7 @@
 // rail's coloured segments, and the per-side longest line for the width probe.
 // No React, no DOM, so it's unit-tested directly (diffView.test.ts).
 
-import type { DiffHunk, DiffSide } from "./diff";
+import { parseDiff, type DiffHunk, type DiffSide } from "./diff";
 import { BASE_SBS_HEADER_H, BASE_SBS_LINE_H } from "./settings";
 
 /** One flattened visual row: a hunk header, or one side-by-side line. Both
@@ -86,6 +86,12 @@ export function flattenDiff(hunks: DiffHunk[]): {
   }
   flush();
   return { items, segments };
+}
+
+/** Keep worker and inline rendering identical, including mode-only patches. */
+export function parseDiffView(text: string) {
+  const { hunks, modeChanges } = parseDiff(text);
+  return { ...flattenDiff(hunks), modeChanges };
 }
 
 /** One find hit: the row index plus the first match's column and side, so

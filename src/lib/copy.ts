@@ -61,7 +61,9 @@ export function buildAiContext(
   if (diffText && diffText.trim().length > 0) {
     lines.push("### Diff");
     lines.push("```diff");
-    lines.push(diffText.trimEnd());
+    // The join supplies one newline before the closing fence. Keep every
+    // other byte, including Markdown hard breaks, tabs and a CR in CRLF.
+    lines.push(diffText.endsWith("\n") ? diffText.slice(0, -1) : diffText);
     lines.push("```");
     lines.push("");
   }

@@ -103,7 +103,7 @@ describe("parseDiff", () => {
     expect(hunks[1].rows[0].left).toMatchObject({ lineNum: 5, text: "p" });
   });
 
-  it("keeps the no-newline marker skip", () => {
+  it("attaches the missing newline only to the preceding side without adding a row", () => {
     const unified = [
       "@@ -1,1 +1,1 @@",
       "-old",
@@ -114,5 +114,25 @@ describe("parseDiff", () => {
     expect(hunks[0].rows).toHaveLength(1);
     expect(hunks[0].rows[0].left.text).toBe("old");
     expect(hunks[0].rows[0].right.text).toBe("new");
+    expect(hunks[0].rows[0].left.noNewline).toBe(true);
+    expect(hunks[0].rows[0].right.noNewline).toBeUndefined();
+  });
+
+  it("keeps EOF ownership for insertions, unpaired deletes and unchanged context", () => {
+    for (const [body, left, right] of [
+      ["-echo\n+echo", false, true], ["-removed", true, false], ["+added", false, true],
+      [" context", true, true], ["-old\n\\ No newline at end of file\n+new", true, true],
+    ] as const) {
+      const row = parseDiff("@@ -1 +1 @@\n" + body + "\n\\ No newline at end of file\n").hunks[0].rows[0];
+      expect(!!row.left.noNewline).toBe(left);
+      expect(!!row.right.noNewline).toBe(right);
+    }
+  });
+
+  it("reports mode changes even without text hunks and ignores patch body lookalikes", () => {
+    const diff = parseDiff("diff --git a/f b/f\nold mode 100644\nnew mode 100755\n");
+    expect(diff.hunks).toHaveLength(0);
+    expect(diff.modeChanges).toEqual([{ from: "100644", to: "100755" }]);
+    expect(parseDiff("@@ -1 +1 @@\n-old mode 100644\n+new mode 100755\n").modeChanges).toEqual([]);
   });
 });
