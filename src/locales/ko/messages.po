@@ -336,6 +336,11 @@ msgid "settings.language.hint"
 msgstr "모든 gitwink 창과 트레이에 즉시 적용됩니다. 지원하지 않는 시스템 언어는 영어를 사용합니다."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.applyDraft"
+msgstr "입력한 범위를 적용해야 복사하거나 검토를 완료할 수 있습니다."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.coverageAuthorLimited"
 msgstr "작성자 결과는 최근에 불러온 커밋 {limit}개로 제한됩니다. 그보다 오래된 작성자 일치는 확인하지 않았습니다."
@@ -423,6 +428,11 @@ msgstr "기본 고정폭 글꼴"
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "common.cancel"
+msgstr "취소"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.cancel"
 msgstr "취소"
 
 #. js-lingui-explicit-id
@@ -1217,6 +1227,21 @@ msgid "filters.authors.sortRecentTitle"
 msgstr "최근 활동 순"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.moveBaseline"
+msgstr "확인 기준 옮기기…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmMove"
+msgstr "확인 기준을 {from}에서 {to}(으)로 옮길까요? 이 범위에 없는 이전 변경은 다음 검토에서 빠집니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.replaceBaseline"
+msgstr "이 HEAD로 옮기기"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.multiRepoOnly"
 msgstr "다중 선택은 모든 저장소 모드에서 사용할 수 있습니다"
@@ -1688,8 +1713,18 @@ msgstr "다시 시도"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.moved"
+msgstr "확인 기준을 옮겼습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.saved"
 msgstr "확인 기준을 저장했습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.includeEarlier"
+msgstr "이전 변경도 보기"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -2036,6 +2071,11 @@ msgstr "저장소 또는 시스템 Git을 사용할 수 없습니다"
 #: src/i18n/messages/review.ts
 msgid "review.diverged"
 msgstr "저장된 기준이 현재 저장소 또는 이력과 맞지 않습니다. 커밋 범위를 직접 선택해 검토한 뒤 새 기준을 설정하세요."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.differentBase"
+msgstr "저장된 확인 기준과 비교 시작점이 다릅니다. 앞선 변경이 빠질 수 있습니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts

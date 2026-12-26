@@ -19,6 +19,8 @@
 .review-range input { font-family: var(--review-code-font); font-size: 12px; }
 .review-range > span { padding-bottom: 9px; opacity: .5; }
 .review-notice, .review-error { padding: 10px 24px; background: color-mix(in srgb, #58a6ff 10%, transparent); line-height: 1.5; }
+.review-baseline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.review-baseline > span { flex: 1 1 14em; }
 .review-error { background: color-mix(in srgb, #db6060 10%, transparent); color: #df7777; }
 .review-error pre { font: inherit; margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }

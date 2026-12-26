@@ -27,6 +27,13 @@ export function ReviewApp() {
   const [base, setBase] = useState("HEAD~1");
   const [head, setHead] = useState("HEAD");
   const generation = useRef(0);
+  const [resetId, setResetId] = useState<string | null>(null);
+  const dirty = request?.kind === "range" && (base !== request.base || head !== request.head);
+  const invalid = request?.kind === "range" && (!base.trim() || !head.trim());
+  function editRange(field: "base" | "head", value: string) {
+    setResetId(null); setNotice(null);
+    if (field === "base") setBase(value); else setHead(value);
+  }
   const [query, setQuery] = useState("");
   const refreshFrom = useRef<{
     request: ReviewRequest; snapshot: ReviewSnapshot; selected: Set<string>; active: string | null;
@@ -36,6 +43,12 @@ export function ReviewApp() {
     ?? scope.visible.find(f => f.group !== "untracked");
 
   function refresh() {
+    if (!request || busy || invalid) return;
+    if (dirty && request.kind === "range") {
+      setNotice(null);
+      setRequest({ ...request, base, head });
+      return;
+    }
     if (snapshot && request) refreshFrom.current = { request, snapshot, selected, active };
     setNotice(null);
     setNonce(n => n + 1);
@@ -70,6 +83,7 @@ export function ReviewApp() {
 
   useEffect(() => {
     const id = ++generation.current;
+    setResetId(null);
     setSnapshot(null); setError(null); setActive(null); setSelected(new Set()); setBusy(false);
     if (!request) return;
     const prior = refreshFrom.current;
@@ -87,7 +101,7 @@ export function ReviewApp() {
   }, [request, nonce]);
 
   async function copy() {
-    if (!snapshot || busy || !scope.copyIds.size) return;
+    if (!snapshot || busy || dirty || !scope.copyIds.size) return;
     const id = generation.current;
     setBusy(true); setNotice(null); setError(null);
     try {
@@ -105,14 +119,15 @@ export function ReviewApp() {
     } catch (e) { if (id === generation.current) setError(String(e)); }
     finally { if (id === generation.current) setBusy(false); }
   }
-  async function mark() {
-    if (!snapshot) return;
+  async function mark(resetFrom: string | null = null) {
+    if (!snapshot || busy || dirty) return;
+    if (resetFrom === null ? !snapshot.canMarkReviewed : resetId !== snapshot.id || !snapshot.canResetBaseline) return;
     const id = generation.current;
     setBusy(true); setError(null);
     try {
-      await markReviewed(snapshot.id);
+      await markReviewed(snapshot.id, resetFrom);
       if (id !== generation.current) return;
-      setNotice(i18n._(m.saved));
+      setNotice(i18n._(resetFrom ? m.moved : m.saved));
       setRequest({ kind: "sinceReviewed", repoPath: snapshot.repoPath });
     } catch (e) { if (id === generation.current) setError(String(e)); }
     finally { if (id === generation.current) setBusy(false); }
@@ -125,9 +140,9 @@ export function ReviewApp() {
         {snapshot && <div className="review-branch">{snapshot.branch.replace(/^refs\/heads\//, "")}</div>}
       </div>
       <div className="review-actions">
-        <button onClick={refresh} disabled={!request || busy}>{i18n._(m.refresh)}</button>
-        <button onClick={() => void copy()} disabled={!snapshot || !scope.copyIds.size || busy}>{translate(i18n, m.copyCount, { count: scope.copyIds.size })}</button>
-        {snapshot?.canMarkReviewed && <button className="review-primary" onClick={() => void mark()} disabled={busy}>
+        <button onClick={refresh} disabled={!request || busy || invalid}>{i18n._(m.refresh)}</button>
+        <button onClick={() => void copy()} disabled={!snapshot || !scope.copyIds.size || busy || dirty}>{translate(i18n, m.copyCount, { count: scope.copyIds.size })}</button>
+        {snapshot?.canMarkReviewed && <button className="review-primary" onClick={() => void mark()} disabled={busy || dirty}>
           {i18n._(snapshot.baselineStatus === "missing" && snapshot.mode === "sinceReviewed" ? m.start : m.mark)}</button>}
       </div>
     </header>
@@ -138,11 +153,28 @@ export function ReviewApp() {
           ? { kind, repoPath: request.repoPath, base, head } : { kind: kind as "sinceReviewed" | "worktree", repoPath: request.repoPath }); } }}>
         {i18n._(label)}</button>)}
     </nav>
-    {request?.kind === "range" && <form className="review-range" onSubmit={e => { e.preventDefault(); setRequest({ ...request, base, head }); }}>
-      <label>{i18n._(m.base)}<input value={base} onChange={e => setBase(e.target.value)} required maxLength={512} /></label>
-      <span>→</span><label>{i18n._(m.head)}<input value={head} onChange={e => setHead(e.target.value)} required maxLength={512} /></label>
-      <button disabled={busy}>{i18n._(m.compare)}</button>
+    {request?.kind === "range" && <form className="review-range" onSubmit={e => { e.preventDefault(); refresh(); }}>
+      <label>{i18n._(m.base)}<input disabled={busy} value={base} onChange={e => editRange("base", e.target.value)} required maxLength={512} /></label>
+      <span>→</span><label>{i18n._(m.head)}<input disabled={busy} value={head} onChange={e => editRange("head", e.target.value)} required maxLength={512} /></label>
+      <button disabled={busy || invalid}>{i18n._(m.compare)}</button>
     </form>}
+    {dirty && <div role="status" className="review-notice">{i18n._(m.applyDraft)}</div>}
+    {!dirty && snapshot?.canResetBaseline && snapshot.baseline && snapshot.head &&
+      <div className="review-notice review-baseline" role="status">
+        {resetId === snapshot.id ? <>
+          <span>{translate(i18n, m.confirmMove, {
+            from: snapshot.baseline.head.slice(0, 10), to: snapshot.head.slice(0, 10),
+          })}</span>
+          <button disabled={busy} onClick={() => setResetId(null)}>{i18n._(m.cancel)}</button>
+          <button disabled={busy} onClick={() => void mark(snapshot.baseline!.head)}>{i18n._(m.replaceBaseline)}</button>
+        </> : <>
+          <span>{i18n._(snapshot.baselineStatus === "ready" ? m.differentBase : m.diverged)}</span>
+          {snapshot.baselineStatus === "ready" && <button disabled={busy} onClick={() => {
+            setNotice(null); setRequest({ kind: "sinceReviewed", repoPath: snapshot.repoPath });
+          }}>{i18n._(m.includeEarlier)}</button>}
+          <button disabled={busy} onClick={() => setResetId(snapshot.id)}>{i18n._(m.moveBaseline)}</button>
+        </>}
+      </div>}
     {snapshot?.mode === "sinceReviewed" && snapshot.baselineStatus !== "ready" &&
       <div className="review-notice">{i18n._(snapshot.baselineStatus === "missing" ? m.missing : m.diverged)}</div>}
     {notice && <div className="review-notice" role="status">{notice}</div>}

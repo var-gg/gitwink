@@ -336,6 +336,11 @@ msgid "settings.language.hint"
 msgstr "Applies immediately to every gitwink window and the tray. Unsupported system languages use English."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.applyDraft"
+msgstr "Apply the edited range before copying or marking reviewed."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.coverageAuthorLimited"
 msgstr "Author results are limited to the latest {limit} loaded commits. Older author matches haven't been checked."
@@ -423,6 +428,11 @@ msgstr "Built-in monospace"
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "common.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.cancel"
 msgstr "Cancel"
 
 #. js-lingui-explicit-id
@@ -1217,6 +1227,21 @@ msgid "filters.authors.sortRecentTitle"
 msgstr "Most recent activity first"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.moveBaseline"
+msgstr "Move baseline…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmMove"
+msgstr "Move the baseline from {from} to {to}? Earlier changes outside this range will no longer appear in the next review."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.replaceBaseline"
+msgstr "Move to this HEAD"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.multiRepoOnly"
 msgstr "Multi-select is available in all-repositories mode"
@@ -1688,8 +1713,18 @@ msgstr "Retry"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.moved"
+msgstr "Review baseline moved."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.saved"
 msgstr "Review baseline saved."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.includeEarlier"
+msgstr "Review from saved baseline"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -2036,6 +2071,11 @@ msgstr "The repository or system Git is unavailable"
 #: src/i18n/messages/review.ts
 msgid "review.diverged"
 msgstr "The saved baseline no longer matches this repository or history. Choose an explicit commit range to review and set a new baseline."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.differentBase"
+msgstr "This comparison starts at a different commit than the saved baseline. Earlier changes may be missing."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts

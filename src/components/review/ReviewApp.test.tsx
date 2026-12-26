@@ -24,7 +24,7 @@ const files = [file("notes.md"), file("panel.ts"), file("local.txt", "untracked"
 const worktree: ipc.ReviewSnapshot = {
   id: "snapshot", repoPath: "/repo", repoName: "repo", identity: "physical", branch: "main",
   mode: "worktree", base: "A", head: "A", liveHead: "A", baseline: null, baselineStatus: "missing",
-  fingerprint: "content", files, createdAt: 1, canMarkReviewed: false,
+  fingerprint: "content", files, createdAt: 1, canMarkReviewed: false, canResetBaseline: false,
 };
 
 let root: Root;
@@ -98,4 +98,43 @@ it("locks the selection while waiting for the clipboard", async () => {
   expect(find(all).disabled).toBe(true);
   await act(async () => written());
   expect(find<HTMLInputElement>(filter).disabled).toBe(false);
+});
+
+const range: ipc.ReviewSnapshot = {
+  ...worktree, mode: "range", base: "B", head: "C", liveHead: "C", fingerprint: null,
+  baselineStatus: "ready", baseline: { identity: "physical", head: "B" }, canMarkReviewed: true,
+  files: [file("badge.ts", "range")],
+};
+
+it("blocks stale actions during a range edit and refreshes the exact draft", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue(range);
+  await open({ kind: "range", repoPath: "/repo", base: "B", head: "HEAD" });
+  await type(".review-range input", "A");
+  expect(find(copy).disabled).toBe(true);
+  expect(find(".review-primary").disabled).toBe(true);
+  await click(copy);
+  await click(".review-primary");
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+  expect(writeText).not.toHaveBeenCalled();
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue({ ...range, base: "A" });
+  await click(refresh);
+  expect(ipc.reviewSnapshot).toHaveBeenLastCalledWith({ kind: "range", repoPath: "/repo", base: "A", head: "HEAD" });
+  await click(copy);
+  expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Base: A"));
+});
+
+it("offers the earlier changes and only resets a different baseline after a separate confirmation", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue({ ...range,
+    baseline: { identity: "physical", head: "A" }, canMarkReviewed: false, canResetBaseline: true });
+  await open({ kind: "range", repoPath: "/repo", base: "B", head: "HEAD" });
+  expect(container.querySelector(".review-primary")).toBeNull();
+  expect(container.querySelectorAll(".review-baseline button")).toHaveLength(2);
+  await click(".review-baseline button:last-child");
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+  await click(".review-baseline button:first-of-type");
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+  await click(".review-baseline button:last-child");
+  await click(".review-baseline button:last-child");
+  expect(ipc.markReviewed).toHaveBeenCalledExactlyOnceWith("snapshot", "A");
+  expect(ipc.reviewSnapshot).toHaveBeenLastCalledWith({ kind: "sinceReviewed", repoPath: "/repo" });
 });

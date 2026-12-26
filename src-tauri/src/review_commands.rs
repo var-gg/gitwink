@@ -75,12 +75,12 @@ pub async fn review_snapshot(
         (|| -> Result<_> {
             check_active(&app, request.repo_path())?;
             let repo = git2::Repository::open(Path::new(request.repo_path()))?;
-            let baseline = review_store::load(
-                &store(&app)?,
-                request.repo_path(),
-                &review_git::branch(&repo),
-            )?;
+            let branch = review_git::branch(&repo);
+            let baseline = review_store::load(&store(&app)?, request.repo_path(), &branch)?;
             let snapshot = review_git::snapshot(&request, baseline)?;
+            if snapshot.branch != branch {
+                bail!("Branch changed while opening review. Refresh the review.");
+            }
             check_active(&app, request.repo_path())?;
             app.state::<ReviewSessions>().insert(snapshot.clone());
             Ok(snapshot)
@@ -128,25 +128,16 @@ pub async fn review_validate(app: AppHandle, snapshot_id: String) -> Result<(), 
 }
 
 #[tauri::command]
-pub async fn review_mark_reviewed(app: AppHandle, snapshot_id: String) -> Result<(), String> {
+pub async fn review_mark_reviewed(
+    app: AppHandle,
+    snapshot_id: String,
+    reset_from: Option<String>,
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         (|| -> Result<()> {
             let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
             check_active(&app, &snapshot.repo_path)?;
-            review_git::validate(&snapshot)?;
-            if !snapshot.can_mark_reviewed {
-                bail!("Only the inspected current HEAD can become the review baseline");
-            }
-            review_store::save(
-                &mut store(&app)?,
-                &snapshot.repo_path,
-                &snapshot.branch,
-                snapshot.baseline.as_ref(),
-                &ReviewBaseline {
-                    identity: snapshot.identity,
-                    head: snapshot.head.context("No commit to mark reviewed")?,
-                },
-            )
+            review_store::mark(&mut store(&app)?, &snapshot, reset_from.as_deref())
         })()
         .map_err(|e| e.to_string())
     })

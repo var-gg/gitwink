@@ -64,4 +64,5 @@ pub struct ReviewSnapshot {
     pub created_at: u64,
     pub files: Vec<ReviewFile>,
     pub can_mark_reviewed: bool,
+    pub can_reset_baseline: bool,
 }

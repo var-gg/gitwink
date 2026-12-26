@@ -1,6 +1,9 @@
 //! Local review metadata, separate from disposable timeline/diff caches.
-use crate::review_types::ReviewBaseline;
-use anyhow::{bail, Result};
+use crate::{
+    review_git,
+    review_types::{ReviewBaseline, ReviewSnapshot},
+};
+use anyhow::{bail, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 
 pub fn initialize(conn: &Connection) -> Result<()> {
@@ -26,6 +29,40 @@ pub fn load(conn: &Connection, path: &str, branch: &str) -> Result<Option<Review
             },
         )
         .optional()?)
+}
+
+/// The native snapshot determines the allowed action. The optional old
+/// revision distinguishes a deliberate reset from a regular acknowledgement.
+/// The transaction still checks the full old record, including repository identity.
+pub fn mark(
+    conn: &mut Connection,
+    snapshot: &ReviewSnapshot,
+    reset_from: Option<&str>,
+) -> Result<()> {
+    match reset_from {
+        None if snapshot.can_mark_reviewed => {}
+        Some(from)
+            if snapshot.can_reset_baseline
+                && snapshot
+                    .baseline
+                    .as_ref()
+                    .is_some_and(|old| old.head == from) => {}
+        _ => bail!("Review from the saved baseline or explicitly confirm moving it."),
+    }
+    review_git::validate(snapshot)?;
+    save(
+        conn,
+        &snapshot.repo_path,
+        &snapshot.branch,
+        snapshot.baseline.as_ref(),
+        &ReviewBaseline {
+            identity: snapshot.identity.clone(),
+            head: snapshot
+                .head
+                .clone()
+                .context("No commit to mark reviewed")?,
+        },
+    )
 }
 
 pub fn save(

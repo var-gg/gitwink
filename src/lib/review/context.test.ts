@@ -8,7 +8,7 @@ const file = (id: string, binary = false): ReviewFile => ({ id, group: "range", 
 const snapshot = (files: ReviewFile[]): ReviewSnapshot => ({ id: "snapshot-1", repoPath: "/repo",
   repoName: "repo", branch: "refs/heads/main", identity: "physical", mode: "range",
   base: "a".repeat(40), head: "b".repeat(40), liveHead: "b".repeat(40), baseline: null,
-  baselineStatus: "missing", fingerprint: null, createdAt: 1000, files, canMarkReviewed: true });
+  baselineStatus: "missing", fingerprint: null, createdAt: 1000, files, canMarkReviewed: true, canResetBaseline: false });
 
 it("copies only selected text, includes exact references and identifies excluded binary files", async () => {
   const s = snapshot([file("a.ts"), file("image.png", true), file("unselected.ts")]);

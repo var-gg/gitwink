@@ -209,3 +209,57 @@ fn clipboard_batch_is_bounded_and_rejects_files_outside_the_snapshot() {
     assert!(crate::review_copy::patches(&snapshot, &["untracked:outside".into()]).is_err());
     assert!(crate::review_copy::patches(&snapshot, &vec![id; 33]).is_err());
 }
+
+#[test]
+fn a_partial_or_empty_range_cannot_silently_advance_the_saved_baseline() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    let path = dir.path().to_string_lossy().to_string();
+    let a = commit(&repo, "start.md", "start\n");
+    let b = commit(&repo, "billing.ts", "refund\n");
+    let c = commit(&repo, "badge.ts", "badge\n");
+    let baseline = ReviewBaseline {
+        identity: crate::review_worktree::identity(dir.path()).unwrap(),
+        head: a.clone(),
+    };
+    let range = |base: &str, head: &str| {
+        review_git::snapshot(
+            &ReviewRequest::Range {
+                repo_path: path.clone(),
+                base: base.into(),
+                head: head.into(),
+            },
+            Some(baseline.clone()),
+        )
+        .unwrap()
+    };
+    let narrow = range(&b, &c);
+    assert_eq!(narrow.files.len(), 1);
+    assert!(!narrow.can_mark_reviewed);
+    assert!(!range(&c, &c).can_mark_reviewed);
+    assert!(!range(&a, &b).can_mark_reviewed);
+    assert!(range(&a, &c).can_mark_reviewed);
+    assert!(narrow.can_reset_baseline);
+    assert!(!range(&c, &c).can_reset_baseline);
+    assert!(!range(&a, &b).can_reset_baseline);
+
+    let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+    review_store::initialize(&conn).unwrap();
+    review_store::save(&mut conn, &path, &narrow.branch, None, &baseline).unwrap();
+    assert!(review_store::mark(&mut conn, &narrow, None).is_err());
+    assert!(review_store::mark(&mut conn, &narrow, Some(&b)).is_err());
+    assert_eq!(
+        review_store::load(&conn, &path, &narrow.branch).unwrap(),
+        Some(baseline.clone())
+    );
+    review_store::mark(&mut conn, &narrow, Some(&a)).unwrap();
+    assert_eq!(
+        review_store::load(&conn, &path, &narrow.branch)
+            .unwrap()
+            .unwrap()
+            .head,
+        c
+    );
+    assert!(review_store::mark(&mut conn, &narrow, Some(&a)).is_err());
+    assert!(review_store::mark(&mut conn, &range(&a, &c), None).is_err());
+}

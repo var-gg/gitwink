@@ -336,6 +336,11 @@ msgid "settings.language.hint"
 msgstr "すべての gitwink ウィンドウとトレイにすぐ反映されます。未対応のシステム言語では英語を使用します。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.applyDraft"
+msgstr "コピーや確認完了の前に、編集した範囲を適用してください。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.coverageAuthorLimited"
 msgstr "作成者の結果は、最近読み込んだ {limit}件のコミットに限られます。それより古い一致は確認していません。"
@@ -423,6 +428,11 @@ msgstr "内蔵の等幅フォント"
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
 msgid "common.cancel"
+msgstr "キャンセル"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.cancel"
 msgstr "キャンセル"
 
 #. js-lingui-explicit-id
@@ -1217,6 +1227,21 @@ msgid "filters.authors.sortRecentTitle"
 msgstr "最近のアクティビティ順"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.moveBaseline"
+msgstr "確認基準を変更…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.confirmMove"
+msgstr "確認基準を {from} から {to} に変更しますか？範囲外の以前の変更は次回の確認対象から外れます。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.replaceBaseline"
+msgstr "この HEAD に変更"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.multiRepoOnly"
 msgstr "複数選択は全リポジトリモードで利用できます"
@@ -1688,8 +1713,18 @@ msgstr "再試行"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
+msgid "review.moved"
+msgstr "確認基準を変更しました。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
 msgid "review.saved"
 msgstr "レビュー基準を保存しました。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.includeEarlier"
+msgstr "保存した基準から確認"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -2036,6 +2071,11 @@ msgstr "リポジトリまたはシステム Git を利用できません"
 #: src/i18n/messages/review.ts
 msgid "review.diverged"
 msgstr "保存した基準が現在のリポジトリまたは履歴と一致しません。コミット範囲を指定して確認し、新しい基準を設定してください。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.differentBase"
+msgstr "保存した確認基準と比較の開始点が異なります。以前の変更が含まれていない可能性があります。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts

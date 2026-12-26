@@ -131,10 +131,29 @@ pub fn snapshot(
     {
         bail!("Repository changed while reading. Refresh the review.");
     }
-    let can_mark_reviewed = mode != "worktree"
-        && selected_head == live_head
-        && selected_head.is_some()
-        && (mode == "range" || matches!(baseline_status.as_str(), "ready" | "missing"));
+    // Only a complete comparison from the saved point can acknowledge work.
+    // A different range can replace that point only as a separate, explicit action.
+    let at_head = selected_head.is_some() && selected_head == live_head;
+    let can_mark_reviewed = at_head
+        && match mode {
+            "sinceReviewed" => {
+                baseline_status == "missing"
+                    || (baseline_status == "ready" && base != selected_head)
+            }
+            "range" => {
+                base != selected_head
+                    && (baseline_status == "missing"
+                        || (baseline_status == "ready"
+                            && baseline.as_ref().map(|b| &b.head) == base.as_ref()))
+            }
+            _ => false,
+        };
+    let can_reset_baseline = at_head
+        && mode == "range"
+        && baseline.is_some()
+        && base != selected_head
+        && !can_mark_reviewed
+        && baseline.as_ref().map(|b| &b.head) != selected_head.as_ref();
     Ok(ReviewSnapshot {
         id: crate::control::parser::new_request_id(),
         repo_path: request.repo_path().into(),
@@ -155,6 +174,7 @@ pub fn snapshot(
         created_at: SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs(),
         files,
         can_mark_reviewed,
+        can_reset_baseline,
     })
 }
 
