@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-27
+
+Timeline stays the default. Open **Review queue** to find the checkouts
+that moved forward while you were away.
+
+### Added
+
+- **First review.** Inspect the latest commit, current changes or a range
+  before choosing a starting point. Confirm the folder, branch and commit
+  to remember it locally. Viewing a diff never moves the saved point.
+- **Review queue.** Check the selected repositories across all dates.
+  The count includes only branches that advanced from a saved point.
+  Review the net change, inspect intervening commits if it cancels out,
+  and return to the timeline with Esc. Each worktree keeps its own progress.
+- **First launch.** The panel shows how to summon it again and lets you
+  choose a folder or paste its path. Existing profiles keep their tray
+  startup behavior. Settings now links to the support forum.
+
+### Changed
+
+- Search covers the selected dates beyond the visible timeline and tells
+  you when results are incomplete. History and discovery do less repeated
+  work. Hiding the panel pauses polling and releases pending requests.
+- Review loads untracked content on demand and shares comparison work
+  across selected files. Compact layouts keep the main actions reachable.
+
+### Fixed
+
+- Copy respects checked files, filters, trailing whitespace and explicit
+  untracked selections. Diffs show mode and end-of-file changes.
+- Stale revisions, replaced clones and hidden changes can no longer
+  silently advance a review. Interrupted local writes recover on reopen.
+  An unreadable ref preserves the last published history.
+
 ## [0.13.0] — 2026-10-31
 
 Review an entire task from the tray: compare exact commits, pick up where you
