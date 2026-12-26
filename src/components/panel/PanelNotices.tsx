@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react";
 import { panelMessages as m } from "../../i18n/messages/panel";
 import { translate } from "../../i18n/translate";
 import type { HistoryIndexStatus } from "../../types";
+import type { useSearchWindow } from "../../hooks/useSearchWindow";
 
 export interface ControlNotice {
   tone: "ready" | "error";
@@ -11,6 +12,7 @@ export interface ControlNotice {
 }
 
 interface PanelNoticesProps {
+  searchWindow?: ReturnType<typeof useSearchWindow>;
   showFacetError: boolean;
   onRetryFacets: () => void;
   historyDemanded: boolean;
@@ -28,6 +30,7 @@ interface PanelNoticesProps {
  * placement, not domain state: App still owns retry/dismiss effects and this
  * component remains a deterministic projection of that state. */
 export function PanelNotices({
+  searchWindow,
   showFacetError,
   onRetryFacets,
   historyDemanded,
@@ -54,6 +57,30 @@ export function PanelNotices({
           >
             {i18n._(m.retry)}
           </button>
+        </div>
+      )}
+
+      {searchWindow?.notice && (
+        <div className="history-index-notice search-window-notice" role="status" aria-live="polite">
+          <span className="history-index-notice-text">
+            {searchWindow.notice === "pending" ? i18n._(m.refilling)
+              : searchWindow.notice === "error" ? i18n._(m.windowFailed)
+              : translate(i18n, searchWindow.notice.unavailableRepos ? m.unverified : m.recentOnly, {
+                count: searchWindow.notice.unavailableRepos + searchWindow.notice.limitedRepos,
+              })}
+          </span>
+          {searchWindow.notice !== "pending" && (
+            <>
+              {(searchWindow.notice === "error" || searchWindow.notice.unavailableRepos > 0) &&
+                <button type="button" className="history-index-retry" onClick={searchWindow.retry}>
+                  {i18n._(m.retry)}
+                </button>}
+              <button type="button" className="history-index-retry"
+                title={i18n._(m.checkFullHint)} onClick={searchWindow.checkFull}>
+                {i18n._(m.checkFull)}
+              </button>
+            </>
+          )}
         </div>
       )}
 

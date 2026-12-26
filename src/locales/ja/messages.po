@@ -447,6 +447,16 @@ msgstr "起動時と24時間ごとに {provider} を確認します。アップ�
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
+msgid "panel.search.checkFullHint"
+msgstr "指定期間とフィルターを維持してローカルの全履歴を確認します"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.checkFull"
+msgstr "全履歴で確認"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
 msgid "panel.fetch.checking"
 msgstr "origin を確認中"
 
@@ -674,6 +684,11 @@ msgstr "参照付きでコピー"
 #: src/i18n/messages/review.ts
 msgid "review.failed"
 msgstr "レビューを読み込めませんでした。以下の詳細を確認して更新してください。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.windowFailed"
+msgstr "指定期間を確認できないため、保存済みの結果のみ表示します。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1388,6 +1403,11 @@ msgstr "スキャン済みの履歴に一致する項目はありません。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
+msgid "panel.search.noneYet"
+msgstr "確認済みの履歴に一致する項目はありません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
 msgid "panel.single.noMatchShallow"
 msgstr "このシャロークローンで利用できる履歴に一致するコミットはありません。"
 
@@ -1515,6 +1535,16 @@ msgstr "パネルサイズ"
 #: src/i18n/messages/panel.ts
 msgid "panel.fileHistory.partial"
 msgstr "一部の履歴"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.unverified"
+msgstr "一部の結果 · 未確認のリポジトリ {count} 件"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.refilling"
+msgstr "一部の結果 · 指定期間を検索中…"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1735,6 +1765,11 @@ msgstr "以前のパネルサイズに戻す"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.restoring"
 msgstr "復元中…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.recentOnly"
+msgstr "最近の履歴が対象 · 全履歴未確認のリポジトリ {count} 件"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts

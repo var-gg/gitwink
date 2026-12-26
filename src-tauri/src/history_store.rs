@@ -869,6 +869,7 @@ pub(crate) fn finalize_scan(
     }
     let stats = match completion {
         WalkCompletion::Exhausted(stats) => stats,
+        WalkCompletion::TimeBoundary(_) => bail!("a bounded history walk cannot be finalized"),
         WalkCompletion::Cancelled(_) => bail!("a cancelled history walk cannot be finalized"),
     };
     if rechecked.roots != lease.target.roots || rechecked.fingerprint != lease.target.fingerprint {
@@ -1046,6 +1047,7 @@ pub(crate) fn finalize_delta_scan(
     }
     let stats = match completion {
         WalkCompletion::Exhausted(stats) => stats,
+        WalkCompletion::TimeBoundary(_) => bail!("a bounded history delta cannot be finalized"),
         WalkCompletion::Cancelled(_) => bail!("a cancelled history delta cannot be finalized"),
     };
     if rechecked.roots != lease.target.roots || rechecked.fingerprint != lease.target.fingerprint {

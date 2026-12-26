@@ -447,6 +447,16 @@ msgstr "Check {provider} at startup and every 24 hours. A tray dot appears when 
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
+msgid "panel.search.checkFullHint"
+msgstr "Check all local history without changing the dates or filters"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.checkFull"
+msgstr "Check full history"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
 msgid "panel.fetch.checking"
 msgstr "Checking origin"
 
@@ -674,6 +684,11 @@ msgstr "Copy with reference"
 #: src/i18n/messages/review.ts
 msgid "review.failed"
 msgstr "Could not load this review. Refresh after checking the details below."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.windowFailed"
+msgstr "Could not verify this period. Showing cached results."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1388,6 +1403,11 @@ msgstr "No matches in scanned history."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
+msgid "panel.search.noneYet"
+msgstr "No matches in the history checked so far."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
 msgid "panel.single.noMatchShallow"
 msgstr "No matching commits in the history available in this shallow clone."
 
@@ -1515,6 +1535,16 @@ msgstr "Panel size"
 #: src/i18n/messages/panel.ts
 msgid "panel.fileHistory.partial"
 msgstr "partial history"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.unverified"
+msgstr "Partial results · {count} repositories unverified"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.refilling"
+msgstr "Partial results · Checking the selected dates…"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1735,6 +1765,11 @@ msgstr "Restore previous panel size"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.restoring"
 msgstr "Restoring…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.recentOnly"
+msgstr "Results from recent history · {count} repositories not fully checked"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts

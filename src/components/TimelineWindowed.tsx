@@ -158,6 +158,7 @@ interface Props {
    *  zero-result search names the scope and offers a one-click widen — so a
    *  scoped miss can't be mistaken for "this commit doesn't exist". */
   searchScopeLabel?: string | null;
+  searchIncomplete?: boolean;
   /** Explicit dimension resets offered only on a miss. They avoid hidden
    * auto-widening while keeping recovery one click away. */
   searchWidenActions?: SearchWidenAction[];
@@ -238,6 +239,7 @@ export function TimelineWindowed({
   onResolvedQuery,
   onResolutionPending,
   searchScopeLabel,
+  searchIncomplete,
   searchWidenActions,
   expansionControlRef,
   inactive,
@@ -1027,7 +1029,9 @@ export function TimelineWindowed({
         // direct-lookup fallback comes in a later phase.)
         <div className="panel-empty">
           <p className="panel-empty-line">
-            {searchScopeLabel
+            {searchIncomplete
+              ? i18n._(panelMessages.noneYet)
+              : searchScopeLabel
               ? translate(i18n, panelMessages.noMatchesScope, {
                   scope: searchScopeLabel,
                 })

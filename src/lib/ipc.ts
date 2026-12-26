@@ -596,6 +596,27 @@ export async function getTimelineGeneration(): Promise<number> {
   return invoke<number>("get_timeline_generation");
 }
 
+export interface SearchWindowStatus {
+  unavailableRepos: number;
+  limitedRepos: number;
+  scannedRepos: number;
+  inserted: number;
+}
+
+export function requestSearchWindow(
+  repoIds: number[] | null,
+  windowDays: number,
+  demandId: number,
+): Promise<SearchWindowStatus> {
+  return invoke<SearchWindowStatus>("request_search_window", {
+    repoIds, windowDays, demandId,
+  });
+}
+
+export function releaseSearchWindow(demandId: number): Promise<void> {
+  return invoke("release_search_window", { demandId });
+}
+
 /** Queue complete-history expansion for exactly this repository scope. */
 export async function requestHistoryIndex(
   repoIds: number[] | null,

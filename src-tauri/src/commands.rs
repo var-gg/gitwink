@@ -36,14 +36,14 @@ const TIMELINE_MAX_TOTAL_NO_WINDOW: usize = 5_000;
 const SINGLE_REPO_MAX_COMMITS_WINDOWED: usize = 500;
 const SINGLE_REPO_MAX_COMMITS_NO_WINDOW: usize = 2_000;
 
-fn cutoff_for(window_days: Option<i64>) -> i64 {
+pub(crate) fn cutoff_for(window_days: Option<i64>) -> i64 {
     match window_days {
         Some(d) if d > 0 => unix_now() - d * 86_400,
         _ => 0,
     }
 }
 
-fn per_repo_cap(window_days: Option<i64>) -> usize {
+pub(crate) fn per_repo_cap(window_days: Option<i64>) -> usize {
     if window_days.is_none() {
         MAX_COMMITS_PER_REPO_NO_WINDOW
     } else {
@@ -56,7 +56,7 @@ fn per_repo_cap(window_days: Option<i64>) -> usize {
 /// the "one row per repo so the all-repos timeline stays scannable"
 /// rationale doesn't apply. The window should dominate; this is just a
 /// safety net against monorepos with thousands of commits in the period.
-fn single_repo_cap(window_days: Option<i64>) -> usize {
+pub(crate) fn single_repo_cap(window_days: Option<i64>) -> usize {
     if window_days.is_none() {
         SINGLE_REPO_MAX_COMMITS_NO_WINDOW
     } else {
@@ -64,7 +64,7 @@ fn single_repo_cap(window_days: Option<i64>) -> usize {
     }
 }
 
-fn total_cap(window_days: Option<i64>) -> usize {
+pub(crate) fn total_cap(window_days: Option<i64>) -> usize {
     if window_days.is_none() {
         TIMELINE_MAX_TOTAL_NO_WINDOW
     } else {
@@ -127,6 +127,7 @@ fn scan_and_cache_recent_commits(
 
     let mut all: Vec<git::CommitSummary> = Vec::new();
     let mut write_fences = HashMap::new();
+    let mut search_candidates = HashMap::new();
     let mut failed_active: Vec<String> = Vec::new();
     let mut history_changed_paths: Vec<String> = Vec::new();
     let mut network_paths: Vec<String> = Vec::new();
@@ -179,6 +180,14 @@ fn scan_and_cache_recent_commits(
             continue;
         }
         let can_reconcile = scan.can_reconcile();
+        // A cutoff is a best-effort time frontier, never an all-history
+        // assertion. A row cap, error or shallow clone cannot seed coverage.
+        if !scan.hit_row_cap && !scan.had_errors && !scan.shallow {
+            search_candidates.insert(
+                repo.path.clone(),
+                (scan.rows.len(), scan.hit_cutoff_heuristic),
+            );
+        }
         let commits: Vec<git::CommitSummary> = scan
             .rows
             .into_iter()
@@ -304,6 +313,26 @@ fn scan_and_cache_recent_commits(
     let _ = cache::upsert_commits(&mut conn, &all).map_err(|e| e.to_string())?;
     drop(_lifecycle);
     drop(guarded_epochs);
+
+    if let Some(windows) = app.try_state::<Arc<crate::search_window::SearchWindows>>() {
+        // The fleet cap may have discarded rows even from a repo whose own
+        // walk fit its cap. Only cache evidence for fully retained windows.
+        let windows_seen = write_fences
+            .into_iter()
+            .filter_map(|(path, (fence, refs, _))| {
+                let (rows, limited) = *search_candidates.get(&path)?;
+                valid_paths
+                    .contains(&path)
+                    .then_some(crate::search_window::Receipt {
+                        fence,
+                        refs,
+                        since: cutoff,
+                        rows,
+                        limited,
+                    })
+            });
+        windows.remember_retained(&all, windows_seen);
+    }
 
     schedule_network_repo_refills(app.clone(), network_paths);
 
@@ -751,7 +780,7 @@ pub struct HistoryIndexStatus {
     last_error: Option<String>,
 }
 
-fn history_repo_scope(
+pub(crate) fn history_repo_scope(
     conn: &rusqlite::Connection,
     repo_ids: Option<&[i64]>,
 ) -> anyhow::Result<Vec<(String, String)>> {

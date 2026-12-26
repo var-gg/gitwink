@@ -85,6 +85,8 @@ import { useContextualFacets } from "./hooks/useContextualFacets";
 import { useOriginFetch } from "./hooks/useOriginFetch";
 import { usePanelViewportClass } from "./hooks/usePanelViewportClass";
 import { usePanelVisibility } from "./hooks/usePanelVisibility";
+import { useSearchWindow } from "./hooks/useSearchWindow";
+import { allocateHistoryDemandId } from "./lib/searchDemand";
 import { usePanelWindowState } from "./hooks/usePanelWindowState";
 import { useRepositoryIntake } from "./hooks/useRepositoryIntake";
 import { mergeAnchoredCommit } from "./lib/controlHandoff";
@@ -147,30 +149,6 @@ function toWindowParam(w: WindowDays): number | null {
 }
 
 const FILE_HISTORY_FLOW_ID = "panel-file-history";
-let nextHistoryDemandId = 0;
-const HISTORY_DEMAND_SEQUENCE_KEY = "gitwink.historyDemandSequence";
-
-function allocateHistoryDemandId(): number {
-  let persisted = 0;
-  try {
-    persisted = Number(sessionStorage.getItem(HISTORY_DEMAND_SEQUENCE_KEY)) || 0;
-  } catch {
-    // Sandboxed test/webview storage can be unavailable; the in-memory and
-    // wall-clock components still keep this process monotonic.
-  }
-  nextHistoryDemandId = Math.max(
-    nextHistoryDemandId + 1,
-    persisted + 1,
-    Date.now() * 1_000,
-  );
-  try {
-    sessionStorage.setItem(
-      HISTORY_DEMAND_SEQUENCE_KEY,
-      String(nextHistoryDemandId),
-    );
-  } catch {}
-  return nextHistoryDemandId;
-}
 
 /** Smallest TimeRangeChip preset that still covers `commitTs`, keeping the
  * current pick when it already does. The warp uses this so the landing
@@ -554,13 +532,6 @@ function App() {
   // paint the rolling-cache result first and start progressive expansion a
   // beat later so the background writer cannot convoy the user's first COUNT
   // + page reads on SQLite.
-  const searchHistoryDemanded = searchNeedsCompleteHistory(
-    searchOpen,
-    searchQuery,
-    resolvedSearchScope.windowDays,
-  );
-  const historyDemanded =
-    searchHistoryDemanded || (!singleMode && windowDays === "all");
   const historyRepoIds = searchOpen ? searchRepoIds : repoIds;
   // Include catalog availability in the identity, not only selected ids. A
   // missing drive becoming active must immediately re-demand its history;
@@ -574,8 +545,25 @@ function App() {
       .map((repo) => `${repo.id}:${repo.status}`)
       .sort()
       .join("|");
-    return `${selected == null ? "all" : "ids"}:${repos}`;
+    return JSON.stringify([historyRepoIds, repos]);
   }, [allRepos, historyRepoIds]);
+
+  const searchWindow = useSearchWindow({
+    active: panelVisible && searching && searchQuery.trim().length > 0,
+    scopeKey: historyScopeKey,
+    repoIds: resolvedSearchScope.repoIds,
+    windowDays: resolvedSearchScope.windowDays,
+    refreshNonce,
+  });
+  const searchHistoryDemanded = searchWindow.verifyAll || searchNeedsCompleteHistory(
+    searchOpen,
+    searchQuery,
+    resolvedSearchScope.windowDays,
+  );
+  const historyDemanded =
+    searchHistoryDemanded || (!singleMode && windowDays === "all");
+  const searchIncomplete = searchWindow.notice != null ||
+    (searchHistoryDemanded && (historyIndexError || !historyIndexStatus?.allComplete));
 
   // Complete history is deliberately absent from startup. Search and the
   // all-time fleet view request only their exact repo scope, then poll one
@@ -671,7 +659,7 @@ function App() {
     resolvedSearchScope.windowDays,
     searchQuery || null,
   );
-  const searchResolutionEpoch = refreshNonce + historyRefreshNonce;
+  const searchResolutionEpoch = refreshNonce + historyRefreshNonce + searchWindow.epoch;
   const searchResolved =
     resolvedSearchEpoch === searchResolutionEpoch &&
     isSearchResultCurrent(
@@ -2006,6 +1994,7 @@ function App() {
         />
       </header>
       <PanelNotices
+        searchWindow={searchWindow}
         showFacetError={
           searchFacetsActive
             ? searchFacetsError
@@ -2059,7 +2048,8 @@ function App() {
                     repoIds={resolvedSearchScope.repoIds}
                     authors={resolvedSearchScope.authors}
                     windowDays={resolvedSearchScope.windowDays}
-                    refreshNonce={refreshNonce + historyRefreshNonce}
+                    refreshNonce={searchResolutionEpoch}
+                    searchIncomplete={searchIncomplete}
                     query={searchQuery}
                     skipRefill
                     searchMode

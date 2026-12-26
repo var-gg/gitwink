@@ -447,6 +447,16 @@ msgstr "시작할 때와 24시간마다 {provider}에서 확인합니다. 업데
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
+msgid "panel.search.checkFullHint"
+msgstr "선택한 기간과 필터를 유지하고 로컬 이력 전체를 확인합니다"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.checkFull"
+msgstr "전체 이력으로 확인"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
 msgid "panel.fetch.checking"
 msgstr "origin 확인 중"
 
@@ -674,6 +684,11 @@ msgstr "참조와 함께 복사"
 #: src/i18n/messages/review.ts
 msgid "review.failed"
 msgstr "검토를 불러오지 못했습니다. 아래 내용을 확인한 뒤 새로고침하세요."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.windowFailed"
+msgstr "이 기간을 확인하지 못해 저장된 결과만 표시합니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/filters.ts
@@ -1388,6 +1403,11 @@ msgstr "스캔한 히스토리에 일치하는 항목이 없습니다."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
+msgid "panel.search.noneYet"
+msgstr "지금까지 확인한 이력에 일치하는 항목이 없습니다."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
 msgid "panel.single.noMatchShallow"
 msgstr "이 얕은 클론에서 사용할 수 있는 히스토리에 조건과 맞는 커밋이 없습니다."
 
@@ -1515,6 +1535,16 @@ msgstr "패널 크기"
 #: src/i18n/messages/panel.ts
 msgid "panel.fileHistory.partial"
 msgstr "일부 히스토리"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.unverified"
+msgstr "일부 결과 · 확인하지 못한 저장소 {count}개"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.refilling"
+msgstr "일부 결과 · 선택한 기간을 더 찾는 중…"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1735,6 +1765,11 @@ msgstr "이전 패널 크기로 복원"
 #: src/i18n/messages/repositories.ts
 msgid "settings.repositories.restoring"
 msgstr "복원 중…"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/panel.ts
+msgid "panel.search.recentOnly"
+msgstr "최근 이력 기준 · 저장소 {count}개의 전체 이력 미확인"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts

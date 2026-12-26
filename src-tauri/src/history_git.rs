@@ -130,6 +130,8 @@ pub(crate) struct WalkStats {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum WalkCompletion {
     Exhausted(WalkStats),
+    /// A timestamp frontier is not proof of exhaustion on a skewed graph.
+    TimeBoundary(WalkStats),
     Cancelled(WalkStats),
 }
 
@@ -241,7 +243,35 @@ pub(crate) fn walk_history<F>(
 where
     F: FnMut(&[HistoryCommit]) -> Result<()>,
 {
-    walk_history_impl(repo_path, snapshot, &[], batch_size, cancellation, consume)
+    walk_history_impl(
+        repo_path,
+        snapshot,
+        &[],
+        None,
+        batch_size,
+        cancellation,
+        consume,
+    )
+}
+
+/// The bounded search walk has no *row* cap. It streams each matching
+/// commit once and never provides full-history publication authority.
+pub(crate) fn walk_search_window(
+    repo_path: &Path,
+    snapshot: &RootSnapshot,
+    since: i64,
+    cancel: &CancellationToken,
+    consume: impl FnMut(&[HistoryCommit]) -> Result<()>,
+) -> Result<WalkCompletion> {
+    walk_history_impl(
+        repo_path,
+        snapshot,
+        &[],
+        Some(since),
+        DEFAULT_HISTORY_BATCH_SIZE,
+        cancel,
+        consume,
+    )
 }
 
 /// Walk only reachability added since `published`. Callers must first prove
@@ -270,6 +300,7 @@ where
         repo_path,
         snapshot,
         &hidden,
+        None,
         batch_size,
         cancellation,
         consume,
@@ -280,6 +311,7 @@ fn walk_history_impl<F>(
     repo_path: &Path,
     snapshot: &RootSnapshot,
     hidden: &[Oid],
+    since: Option<i64>,
     batch_size: usize,
     cancellation: &CancellationToken,
     mut consume: F,
@@ -324,18 +356,36 @@ where
     }
 
     let mut revwalk = repo.revwalk().context("init history revwalk")?;
-    // set_sorting resets roots, so it must precede every push.
-    revwalk
-        .set_sorting(Sort::TIME)
-        .context("sort history revwalk")?;
-    let mut pushed = 0usize;
-    for root in &snapshot.roots {
-        let oid =
-            Oid::from_str(&root.oid).with_context(|| format!("parse root oid {}", root.oid))?;
+    if since.is_some() {
+        // In the pinned libgit2 TIME materializes all ancestors before
+        // next(). The default walk adds parents lazily by date and prepends
+        // pushed roots. Seed newest first so old tags cannot hide a recent
+        // branch. SQLite imposes the final stable result ordering.
+        let mut tips = Vec::with_capacity(snapshot.roots.len());
+        for root in &snapshot.roots {
+            if cancellation.is_cancelled() {
+                return Ok(WalkCompletion::Cancelled(WalkStats::default()));
+            }
+            let oid = Oid::from_str(&root.oid)?;
+            tips.push((repo.find_commit(oid)?.time().seconds(), oid));
+        }
+        tips.sort_unstable();
+        tips.dedup();
+        for (_, oid) in tips {
+            revwalk.push(oid)?;
+        }
+    } else {
+        // set_sorting resets roots, so it must precede every push.
         revwalk
-            .push(oid)
-            .with_context(|| format!("push history root {}", root.ref_name))?;
-        pushed += 1;
+            .set_sorting(Sort::TIME)
+            .context("sort history revwalk")?;
+        for root in &snapshot.roots {
+            let oid =
+                Oid::from_str(&root.oid).with_context(|| format!("parse root oid {}", root.oid))?;
+            revwalk
+                .push(oid)
+                .with_context(|| format!("push history root {}", root.ref_name))?;
+        }
     }
     for oid in hidden {
         revwalk
@@ -344,7 +394,7 @@ where
     }
 
     let mut stats = WalkStats::default();
-    if pushed == 0 {
+    if snapshot.roots.is_empty() {
         return if cancellation.is_cancelled() {
             Ok(WalkCompletion::Cancelled(stats))
         } else {
@@ -353,6 +403,7 @@ where
     }
 
     let mut batch = Vec::with_capacity(keep);
+    let mut below_cutoff = 0usize;
     for oid in revwalk {
         if cancellation.is_cancelled() {
             return Ok(WalkCompletion::Cancelled(stats));
@@ -361,6 +412,14 @@ where
         let commit = repo
             .find_commit(oid)
             .with_context(|| format!("load history commit {oid}"))?;
+        if since.is_some_and(|cutoff| commit.time().seconds() < cutoff) {
+            below_cutoff += 1;
+            if below_cutoff >= crate::git::CUTOFF_SLOP {
+                break;
+            }
+            continue;
+        }
+        below_cutoff = 0;
         let hash = oid.to_string();
         let author = commit.author();
         let parents = commit
@@ -421,6 +480,8 @@ where
     }
     if cancellation.is_cancelled() {
         Ok(WalkCompletion::Cancelled(stats))
+    } else if below_cutoff >= crate::git::CUTOFF_SLOP {
+        Ok(WalkCompletion::TimeBoundary(stats))
     } else {
         Ok(WalkCompletion::Exhausted(stats))
     }

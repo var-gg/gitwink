@@ -1451,6 +1451,17 @@ pub fn count_commits(conn: &Connection, filters: &TimelineFilters) -> Result<i64
     Ok(n)
 }
 
+/// Verify a search-window receipt against the same rows a scoped timeline
+/// can read. Private staging rows must never count towards coverage.
+pub(crate) fn visible_window_count(conn: &Connection, path: &str, since: i64) -> Result<usize> {
+    let sql = format!(
+        "SELECT COUNT(*) FROM commits WHERE repo_path = ?1
+         AND repo_id = (SELECT rowid FROM repos WHERE path = ?1)
+         AND sort_ts <= ?2 {PUBLISHED_HISTORY_VISIBILITY} {EXCLUDED_REPO_VISIBILITY}"
+    );
+    Ok(conn.query_row(&sql, params![path, -since], |row| row.get(0))?)
+}
+
 /// Count of commits strictly newer than `cursor` under `filters` — i.e. the
 /// 0-based global rank `cursor`'s row holds (or would hold) in the filtered
 /// total order. O(rank); only on the discrete filter-change recovery path.

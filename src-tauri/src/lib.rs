@@ -24,6 +24,7 @@ mod review_git;
 mod review_commands;
 mod review_copy;
 mod review_window;
+mod search_window;
 #[cfg(test)]
 mod review_tests;
 #[cfg(test)]
@@ -138,6 +139,7 @@ pub fn run() {
                 },
             ));
             app.manage(Arc::clone(&history_indexer));
+            app.manage(Arc::new(search_window::SearchWindows::default()));
             // Resume only durable 512-row maintenance left by a prior crash.
             // This reads a tiny job table, never commits/Git history, and each
             // queued turn remains lower priority than visible scan demand.
@@ -431,6 +433,8 @@ pub fn run() {
             commands::request_history_index,
             commands::release_history_index,
             commands::get_history_index_status,
+            search_window::request_search_window,
+            search_window::release_search_window,
             commands::list_filter_facets,
             commands::list_branches,
             commands::count_branch_commits,

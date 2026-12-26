@@ -1,6 +1,13 @@
 import { msg } from "@lingui/core/macro";
 
 export const panelMessages = {
+  refilling: msg({ id: "panel.search.refilling", message: "Partial results · Checking the selected dates…" }),
+  windowFailed: msg({ id: "panel.search.windowFailed", message: "Could not verify this period. Showing cached results." }),
+  unverified: msg({ id: "panel.search.unverified", message: "Partial results · {count} repositories unverified" }),
+  recentOnly: msg({ id: "panel.search.recentOnly", message: "Results from recent history · {count} repositories not fully checked" }),
+  checkFull: msg({ id: "panel.search.checkFull", message: "Check full history" }),
+  checkFullHint: msg({ id: "panel.search.checkFullHint", message: "Check all local history without changing the dates or filters" }),
+  noneYet: msg({ id: "panel.search.noneYet", message: "No matches in the history checked so far." }),
   retry: msg({ id: "common.retry", message: "Retry" }),
   gotIt: msg({ id: "common.gotIt", message: "Got it" }),
   settings: msg({ id: "settings.title", message: "Settings" }),

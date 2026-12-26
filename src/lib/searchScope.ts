@@ -22,8 +22,8 @@ export function resolveSearchScope(
 }
 
 /** Full-history Git expansion is valuable only when the active search can
- * actually return full-history rows. A 7-day search reuses the bounded cache
- * already maintained for that timeline instead of starting O(history) work. */
+ * actually return full-history rows. Date-filtered searches refill their
+ * own window and check full history only on explicit user request. */
 export function searchNeedsCompleteHistory(
   searchOpen: boolean,
   query: string,

@@ -470,7 +470,7 @@ const BRANCH_LABEL_SCAN_CAP: usize = 5_000;
 /// as the live set `cache::reconcile_repo_commits` trusts for DELETION,
 /// that would be destructive, not just cosmetic. git's own `--since`
 /// handling keeps walking with a slop for exactly this reason.
-const CUTOFF_SLOP: usize = 32;
+pub(crate) const CUTOFF_SLOP: usize = 32;
 
 /// A `refs/remotes/<remote>/<short>` ref pinned to a single commit. We don't
 /// walk this — it's just a tip OID we may use as a revwalk root and as a
