@@ -44,3 +44,8 @@
   .review-shell .review-choice { padding: .55em .9em; }
   .review-shell .review-start { margin-top: .35em; }
 }
+
+.review-empty code { overflow-wrap: anywhere; }
+.review-intervening { max-width: 48em; margin: 1em auto; text-align: left; overflow-wrap: anywhere; }
+.review-intervening > div { padding: .4em 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.review-intervening code { opacity: .78; margin-right: .7em; }

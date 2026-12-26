@@ -11,6 +11,7 @@ type WindowResult = "pending" | "error" | SearchWindowStatus;
 
 interface SearchWindowOptions {
   active: boolean;
+  paused?: boolean;
   repoIds: number[] | null;
   scopeKey: string;
   windowDays: number | null;
@@ -21,7 +22,7 @@ interface SearchWindowOptions {
  * author. An active search can display its cached page while the missing
  * rows are read. The timeline pins a new generation after the fill. */
 export function useSearchWindow({
-  active, repoIds, scopeKey, windowDays, refreshNonce,
+  active, paused, repoIds, scopeKey, windowDays, refreshNonce,
 }: SearchWindowOptions) {
   const [retry, setRetry] = useState(0);
   const [epoch, setEpoch] = useState(0);
@@ -30,14 +31,14 @@ export function useSearchWindow({
   const scope = active && windowDays != null && repoIds?.length !== 0
     ? JSON.stringify([scopeKey, windowDays]) : null;
   const verifyAll = scope != null && scope === fullScope;
-  const key = scope && !verifyAll ? JSON.stringify([scope, refreshNonce, retry]) : null;
+  const key = scope && !verifyAll && !paused ? JSON.stringify([scope, refreshNonce, retry]) : null;
 
   useEffect(() => {
     if (!verifyAll) setFullScope(null);
   }, [scope, verifyAll]);
 
   useEffect(() => {
-    if (!scope || verifyAll) return;
+    if (!scope || verifyAll || paused) return;
     let disposed = false;
     let stop: (() => void) | undefined;
     void onTimelineInvalidated(() => {
@@ -47,7 +48,7 @@ export function useSearchWindow({
       else stop = off;
     }).catch(() => {});
     return () => { disposed = true; stop?.(); };
-  }, [scope, verifyAll]);
+  }, [scope, verifyAll, paused]);
 
   useEffect(() => {
     if (key == null || windowDays == null) {

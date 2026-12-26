@@ -55,6 +55,7 @@ const OVERSCAN = 8;
 const EDGE_CHUNK = 512;
 
 interface Props {
+  inactive?: boolean;
   /** The rows to render, newest-first (author filter already applied). */
   commits: CommitSummary[];
   /** The unfiltered list `commits` was narrowed from. When it differs
@@ -99,6 +100,7 @@ function formatFullTime(unixSeconds: number, locale?: string): string {
 }
 
 export function Timeline({
+  inactive,
   commits,
   allCommits,
   branches,
@@ -463,7 +465,7 @@ export function Timeline({
   // Hand App's Esc cascade the collapse control (see ExpansionControl in
   // TimelineWindowed). Reads through the live ref — never re-registers.
   useEffect(() => {
-    if (!expansionControlRef) return;
+    if (!expansionControlRef || inactive) return;
     expansionControlRef.current = {
       collapse: () => {
         if (expandedHashRef.current == null) return false;
@@ -475,7 +477,7 @@ export function Timeline({
     return () => {
       expansionControlRef.current = null;
     };
-  }, [expansionControlRef, retireAnchorTracking]);
+  }, [expansionControlRef, retireAnchorTracking, inactive]);
 
   // `ref` for the open expansion's <li>: measure its height (it grows as
   // ChangedFiles loads in) and keep `expansionH` current. Called with null
@@ -504,6 +506,7 @@ export function Timeline({
 
   // ----- keyboard nav (j / k / Enter / c) -----
   useEffect(() => {
+    if (inactive) return;
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       // Typing fields own EVERY key; other interactive controls own only
@@ -551,6 +554,7 @@ export function Timeline({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [
+    inactive,
     commits,
     selected,
     total,

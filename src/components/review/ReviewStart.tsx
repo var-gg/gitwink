@@ -82,7 +82,7 @@ export function ReviewStart({ snapshot: s, busy, onChoose, onStart }: {
 
 export function ComparisonLabel({ snapshot: s }: { snapshot: ReviewSnapshot }) {
   const { i18n } = useLingui();
-  if (!s.head || s.mode === "worktree" || isReviewStart(s) ||
+  if (!s.head || s.mode === "worktree" || s.mode === "targetChanged" || isReviewStart(s) ||
       (s.mode === "sinceReviewed" && s.baselineStatus !== "ready")) return null;
   const root = s.mode === "latest" && !s.base;
   const merge = s.mode === "latest" && (s.parentCount ?? 0) > 1;

@@ -119,6 +119,16 @@ msgid "review.hiddenSelection"
 msgstr "{count} hidden selections excluded from copy"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.ready"
+msgstr "{count} ready"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.pending"
+msgstr "{count} to check"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "time.daysAgo"
 msgstr "{count}d ago"
@@ -461,9 +471,39 @@ msgid "panel.search.checkFullHint"
 msgstr "Check all local history without changing the dates or filters"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.unavailable"
+msgstr "Check connection"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.inspect"
+msgstr "Check details"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.retryRemote"
+msgstr "Check drive"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.search.checkFull"
 msgstr "Check full history"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.attention"
+msgstr "Check starting point"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.remote"
+msgstr "Check this drive separately to avoid delaying local results."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.checking"
+msgstr "Checking {count}"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -481,6 +521,11 @@ msgid "panel.fetch.checkingTitle"
 msgstr "Checking whether this repository has an origin remote"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.loading"
+msgstr "Checking…"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.policyExternal"
 msgstr "Checks use {checkProvider}. {installProvider} owns installation."
@@ -491,9 +536,19 @@ msgid "settings.updates.policyInApp"
 msgstr "Checks use {checkProvider}. Updates install in-app through {installProvider}."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.how"
+msgstr "Choose a folder below to set a starting point. Only newer commits count here."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.rangeChoice"
 msgstr "Choose revisions"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.setup"
+msgstr "Choose what to review"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -701,9 +756,24 @@ msgid "clipboard.copyWithReference"
 msgstr "Copy with reference"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.failed"
+msgstr "Could not check the queue. Your saved points are unchanged."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.failed"
 msgstr "Could not load this review. Refresh after checking the details below."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.openFailed"
+msgstr "Could not open this review."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.unreadable"
+msgstr "Could not read this checkout."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -786,9 +856,19 @@ msgid "filters.branches.countUnavailableTitle"
 msgstr "Count unavailable after {count} retries. Close and reopen this list to retry."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.worktree"
+msgstr "Current changes"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.worktree"
 msgstr "Current changes"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.scope"
+msgstr "Current checkouts · All dates"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1046,6 +1126,11 @@ msgid "diff.context.full"
 msgstr "Full"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.details"
+msgstr "Full path and revisions"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.image.lfsFile"
 msgstr "Git LFS file"
@@ -1080,6 +1165,11 @@ msgstr "gitwink update"
 #: src/i18n/messages/updates.ts
 msgid "common.gotIt"
 msgstr "Got it"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.detached"
+msgstr "HEAD is detached. Inspect the commit without saving."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -1347,6 +1437,11 @@ msgid "diff.minimap.newViewport"
 msgstr "New (after) viewport"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.changed"
+msgstr "New commits"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.cancelledOut"
 msgstr "New commits, no net file changes"
@@ -1415,6 +1510,11 @@ msgstr "No commits in the last 24 hours."
 #: src/i18n/messages/panel.ts
 msgid "panel.single.noCommits"
 msgstr "No commits match."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.unborn"
+msgstr "No commits yet"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -1487,6 +1587,16 @@ msgid "panel.single.noMatchLimited"
 msgstr "No matching commits in the latest {limit} loaded for this scope. Older commits haven't been checked."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.clear"
+msgstr "No new commits since your last review."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.current"
+msgstr "No newer commits"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.upToDate"
 msgstr "No newer commits"
@@ -1500,6 +1610,11 @@ msgstr "No newline at end of file"
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.noOrigin"
 msgstr "No origin remote is configured"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.none"
+msgstr "No registered folders in this selection."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -1520,6 +1635,11 @@ msgstr "No review baseline for this branch yet. Choose a commit range to inspect
 #: src/i18n/messages/diff.ts
 msgid "diff.text.none"
 msgstr "No textual diff."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.missing"
+msgstr "Not started"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -1545,6 +1665,11 @@ msgstr "Only commits after {head} will appear here. This does not mark earlier c
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.openAria"
 msgstr "Open {repo} at {path}"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.open"
+msgstr "Open changes"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -1605,6 +1730,11 @@ msgstr "Panel hotkey"
 #: src/i18n/messages/settings.ts
 msgid "settings.appearance.panelSize"
 msgstr "Panel size"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.switch"
+msgstr "Panel views"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1752,6 +1882,11 @@ msgid "review.refresh"
 msgstr "Refresh"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.refresh"
+msgstr "Refresh queue"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.chooseAgain"
 msgstr "Reload current checkout"
@@ -1867,6 +2002,11 @@ msgid "common.retry"
 msgstr "Retry"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.retry"
+msgstr "Retry"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.moved"
 msgstr "Review baseline moved."
@@ -1880,6 +2020,11 @@ msgstr "Review baseline saved."
 #: src/i18n/messages/review.ts
 msgid "review.includeEarlier"
 msgstr "Review from saved baseline"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.queue"
+msgstr "Review queue"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -2108,6 +2253,11 @@ msgid "diff.files.showHistory"
 msgstr "Show history of {file}"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.showHistory"
+msgstr "Show intervening commits"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.more"
 msgstr "Show more"
@@ -2131,6 +2281,11 @@ msgstr "Showing {shown} of {total} changed files"
 #: src/i18n/messages/panel.ts
 msgid "panel.single.fileCoverageShallow"
 msgstr "Showing all file history available in this shallow clone; earlier history isn't present locally."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.limit"
+msgstr "Showing the first 100 commits."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -2213,9 +2368,19 @@ msgid "diff.image.lfsHint"
 msgstr "The actual image is stored in Git LFS. gitwink doesn't fetch LFS objects yet, so there's nothing to preview."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.moved"
+msgstr "The branch, commit or starting point changed. Check the current checkout before continuing."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.footer.pasteNoPath"
 msgstr "The clipboard does not contain an absolute repository path."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.diverged"
+msgstr "The current history no longer follows the saved commit."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -2248,6 +2413,11 @@ msgid "review.diverged"
 msgstr "The saved baseline no longer matches this repository or history. Choose an explicit commit range to review and set a new baseline."
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.lost"
+msgstr "The saved commit is unavailable."
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.detached"
 msgstr "This checkout is not on a branch. You can inspect the commit without saving a starting point."
@@ -2256,6 +2426,16 @@ msgstr "This checkout is not on a branch. You can inspect the commit without sav
 #: src/i18n/messages/review.ts
 msgid "review.differentBase"
 msgstr "This comparison starts at a different commit than the saved baseline. Earlier changes may be missing."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.newRepo"
+msgstr "This folder contains a different repository."
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.offline"
+msgstr "This folder is offline or has moved."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
@@ -2286,6 +2466,11 @@ msgstr "This is a shallow clone. History before its local boundary isn't availab
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeTime"
 msgstr "Time range"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.timeline"
+msgstr "Timeline"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts

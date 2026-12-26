@@ -12,6 +12,7 @@ import { initialReviewSelection, reviewScope } from "../../lib/review/selection"
 import { ReviewFiles } from "./ReviewFiles";
 import { ReviewPatch } from "./ReviewPatch";
 import { ComparisonLabel, isReviewStart, ReviewStart } from "./ReviewStart";
+import { ReviewEmpty } from "./ReviewEmpty";
 import "./review.css";
 import "../diffFeedback.css";
 
@@ -33,6 +34,8 @@ export function ReviewApp() {
   const invalid = request?.kind === "range" && (!base.trim() || !head.trim());
   const rangeDraft = request?.kind === "range" && !request.base;
   const first = snapshot != null && isReviewStart(snapshot);
+  const activeMode = request?.kind === "fromQueue"
+    ? request.worktree ? "worktree" : "sinceReviewed" : request?.kind;
   const empty = snapshot != null && !snapshot.files.length;
   function editRange(field: "base" | "head", value: string) {
     setResetId(null); setNotice(null);
@@ -54,6 +57,10 @@ export function ReviewApp() {
 
   function refresh() {
     if (!request || busy || invalid) return;
+    if (request.kind === "fromQueue" && (snapshot?.mode === "targetChanged" || !snapshot)) {
+      choose(request.worktree ? "worktree" : "sinceReviewed");
+      return;
+    }
     if (request.kind === "latest" && error) {
       setRequest({ kind: "sinceReviewed", repoPath: request.repoPath });
       return;
@@ -203,10 +210,10 @@ export function ReviewApp() {
           {i18n._(m.mark)}</button>}
       </div>
     </header>
-    {!first && <nav className="review-tabs" aria-label={i18n._(m.title)}>
+    {!first && snapshot?.mode !== "targetChanged" && <nav className="review-tabs" aria-label={i18n._(m.title)}>
       {Object.entries(modes).map(([kind, label]) => <button key={kind} disabled={!request || busy}
-        aria-pressed={request?.kind === kind} className={request?.kind === kind ? "active" : ""}
-        onClick={() => { if (request?.kind !== kind) choose(kind as ReviewRequest["kind"]); }}>
+        aria-pressed={activeMode === kind} className={activeMode === kind ? "active" : ""}
+        onClick={() => { if (activeMode !== kind) choose(kind as Exclude<ReviewRequest["kind"], "fromQueue">); }}>
         {i18n._(kind === "sinceReviewed" && (snapshot?.baselineStatus === "missing" || rangeDraft || request?.kind === "latest") ? m.back : label)}</button>)}
     </nav>}
     {request?.kind === "range" && <form className="review-range" onSubmit={e => { e.preventDefault(); refresh(); }}>
@@ -241,14 +248,8 @@ export function ReviewApp() {
     {error && <div className="review-error" role="alert">{i18n._(m.failed)}<pre>{error}</pre></div>}
     <div className="review-body">{snapshot && first
       ? <ReviewStart key={snapshot.id} snapshot={snapshot} busy={busy} onChoose={choose} onStart={() => mark()} />
-      : snapshot && empty ? <main className="review-empty" role="status">
-          {!reconnect && <p>{i18n._(snapshot.mode === "worktree" ? m.noWork :
-            snapshot.mode !== "sinceReviewed" ? m.noChanges :
-            snapshot.baselineStatus !== "ready" ? m.diverged :
-            snapshot.base === snapshot.head ? m.upToDate : m.cancelledOut)}</p>}
-          {snapshot.mode === "sinceReviewed" && !reconnect &&
-            <button disabled={busy} onClick={() => choose("worktree")}>{i18n._(m.current)}</button>}
-        </main>
+      : snapshot && empty ? <ReviewEmpty key={snapshot.id} snapshot={snapshot} busy={busy}
+          reconnect={!!reconnect} refresh={refresh} onWorktree={() => choose("worktree")} />
       : snapshot ? <>
       <ReviewFiles onPrepare={prepare} files={snapshot.files} visible={scope.visible} busy={busy} hidden={scope.hidden}
         active={shown?.id ?? null} onOpen={setActive} selected={selected} query={query}

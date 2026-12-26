@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText: vi.fn() }));
 vi.mock("./ReviewPatch", () => ({ ReviewPatch: () => null }));
 vi.mock("../../lib/review/ipc", () => ({
   takePendingReview: vi.fn(), prepareUntracked: vi.fn(), reviewSnapshot: vi.fn(), markReviewed: vi.fn(),
-  reviewCopyPatches: vi.fn(), validateReview: vi.fn(),
+  reviewCopyPatches: vi.fn(), validateReview: vi.fn(), reviewHistory: vi.fn(),
 }));
 
 const file = (path: string, group = "unstaged"): ipc.ReviewFile => ({
@@ -267,4 +267,34 @@ it("retires a stale start and reloads another window's baseline", async () => {
   await click(refresh);
   expect(find(".review-file-path").textContent).toBe("badge.ts");
   expect(ipc.markReviewed).toHaveBeenCalledTimes(1);
+});
+
+it("disables a stale queue target, then shows changes only after explicitly refreshing", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValueOnce({ ...range, mode: "targetChanged",
+    files: [], head: "D", liveHead: "D", canMarkReviewed: false })
+    .mockResolvedValueOnce({ ...range, head: "D", liveHead: "D", mode: "sinceReviewed" });
+  await open({ kind: "fromQueue", repoPath: "/repo", target: {
+    identity: "physical", branch: "main", head: "C", baseline: range.baseline,
+  }, worktree: false });
+  expect(find("[role=alert]").textContent).toContain("main · D");
+  expect(container.querySelector(".review-primary")).toBeNull();
+  expect(container.querySelector(".review-tabs")).toBeNull();
+  await click(".review-empty button");
+  expect(ipc.reviewSnapshot).toHaveBeenLastCalledWith(since);
+  expect(find(".review-primary")).toBeTruthy();
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+});
+
+it("only reads the intervening history for a reverted change on demand", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue({ ...range, mode: "sinceReviewed", files: [] });
+  vi.mocked(ipc.reviewHistory).mockResolvedValue({
+    commits: [{ hash: "C", subject: "revert" }, { hash: "B", subject: "temporary" }], truncated: false,
+  });
+  await open(since);
+  expect(find(".review-empty").textContent).toContain("no net file changes");
+  expect(ipc.reviewHistory).not.toHaveBeenCalled();
+  await click(".review-empty button:first-of-type");
+  expect(ipc.reviewHistory).toHaveBeenCalledExactlyOnceWith("snapshot");
+  expect(find(".review-intervening").textContent).toContain("temporary");
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
 });

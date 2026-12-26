@@ -2,6 +2,7 @@ import type { MutableRefObject } from "react";
 import { useLingui } from "@lingui/react";
 
 import { panelMessages as m } from "../../i18n/messages/panel";
+import { queueMessages } from "../../i18n/messages/queue";
 import { translate } from "../../i18n/translate";
 import type {
   AuthorTally,
@@ -29,6 +30,7 @@ export type OpenPanelChip =
   | null;
 
 export interface PanelFilterRowProps {
+  queueOpen?: boolean;
   searchOpen: boolean;
   searchInput: string;
   searching: boolean;
@@ -78,6 +80,7 @@ export interface PanelFilterRowProps {
  * command surface. Keeping it separate from PanelChromeRow is the deliberate
  * two-row layout contract; adding a new lens cannot crowd window controls. */
 export function PanelFilterRow(props: PanelFilterRowProps) {
+  const { i18n } = useLingui();
   const setChip = (chip: Exclude<OpenPanelChip, null>) =>
     props.onOpenChip(props.openChip === chip ? null : chip);
 
@@ -97,8 +100,8 @@ export function PanelFilterRow(props: PanelFilterRowProps) {
             onToggle={() => setChip("repo")}
             onClose={() => props.onOpenChip(null)}
             repos={props.repos}
-            repoCounts={props.singleMode ? EMPTY_REPO_COUNTS : props.repoCounts}
-            loading={!props.singleMode && props.repoCountsLoading}
+            repoCounts={props.queueOpen || props.singleMode ? EMPTY_REPO_COUNTS : props.repoCounts}
+            loading={!props.queueOpen && !props.singleMode && props.repoCountsLoading}
             pinned={props.pinnedRepos}
             selectedPath={props.selectedRepoPath}
             selectedPaths={props.selectedRepoPaths}
@@ -110,8 +113,9 @@ export function PanelFilterRow(props: PanelFilterRowProps) {
             totalRepoCount={props.repos.length}
           />
 
-          {props.selectedRepoPath && <ReviewLauncher repoPath={props.selectedRepoPath} />}
-          {props.fileHistory ? (
+          {!props.queueOpen && props.selectedRepoPath && <ReviewLauncher repoPath={props.selectedRepoPath} />}
+          {props.queueOpen ? <span className="queue-scope">{i18n._(queueMessages.scope)}</span>
+          : props.fileHistory ? (
             <FileHistoryChip {...props} />
           ) : (
             <>

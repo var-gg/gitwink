@@ -25,6 +25,7 @@ interface FileHistoryScope {
 }
 
 interface SingleRepoViewProps {
+  inactive?: boolean;
   filteredCommits: CommitSummary[] | null;
   allCommits: CommitSummary[] | null;
   commitsError: boolean;
@@ -140,6 +141,7 @@ export function SingleRepoView(props: SingleRepoViewProps) {
         </div>
       )}
       <Timeline
+        inactive={props.inactive}
         key={`single:${props.selectedRepoPath}`}
         commits={filteredCommits}
         allCommits={allCommits ?? undefined}

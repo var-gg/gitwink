@@ -1,4 +1,7 @@
 import { openReview } from "./lib/review/ipc";
+import { queueRepos, type QueueScope } from "./lib/review/queue";
+import { useReviewQueue } from "./hooks/useReviewQueue";
+import { PanelViews, ReviewQueue } from "./components/panel/ReviewQueue";
 import {
   useCallback,
   useEffect,
@@ -417,6 +420,36 @@ function App() {
   const panelWindow = usePanelWindowState();
   const panelViewport = usePanelViewportClass();
   const panelVisible = usePanelVisibility();
+  // Keep the timeline's lenses, history and selection intact. This scope is
+  // deliberately ephemeral, and is only copied when the queue is requested.
+  const [queueScope, setQueueScope] = useState<QueueScope | null>(null);
+  const queueOpen = queueScope !== null;
+  const queueOpenRef = useRef(false);
+  queueOpenRef.current = queueOpen;
+  const beforeQueue = useRef<HTMLElement | null>(null);
+  const queuePaths = useMemo(() => queueScope ? queueRepos(allRepos, queueScope) : [],
+    [allRepos, queueScope]);
+  const queue = useReviewQueue(panelVisible && queueOpen, queuePaths);
+  const switchView = useCallback((showQueue: boolean) => {
+    if (showQueue === queueOpenRef.current) return;
+    dismissContextMenus();
+    setOpenChip(null);
+    setHeaderCtxMenu(null);
+    if (showQueue) {
+      setQueueScope({ path: viewRef.current.repoPath, paths: viewRef.current.repoPaths });
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(".review-queue")?.focus());
+    } else {
+      setQueueScope(null);
+      const previous = beforeQueue.current;
+      beforeQueue.current = null;
+      requestAnimationFrame(() => {
+        const focus = viewRef.current.searchOpen ? document.querySelector<HTMLElement>(".search-bar-input")
+          : previous?.isConnected && previous !== document.body ? previous
+          : document.querySelector<HTMLElement>(".view-timeline");
+        focus?.focus({ preventScroll: true });
+      });
+    }
+  }, []);
 
   // A resize can swap the individual search chips for the compact scope
   // editor (or vice versa). Retire an overlay anchored to the old layout so
@@ -496,7 +529,7 @@ function App() {
     retry: retryFacets,
     acceptSnapshot: acceptBrowseSnapshot,
   } = useContextualFacets({
-    enabled: !singleMode,
+    enabled: !singleMode && !queueOpen,
     repoIds,
     selectedAuthors,
     windowDays,
@@ -522,7 +555,7 @@ function App() {
     retry: retrySearchFacets,
     acceptSnapshot: acceptSearchSnapshot,
   } = useContextualFacets({
-    enabled: searchOpen && searchQuery.trim().length > 0,
+    enabled: !queueOpen && searchOpen && searchQuery.trim().length > 0,
     repoIds: resolvedSearchScope.repoIds,
     selectedAuthors,
     windowDays,
@@ -550,6 +583,7 @@ function App() {
 
   const searchWindow = useSearchWindow({
     active: panelVisible && searching && searchQuery.trim().length > 0,
+    paused: queueOpen,
     scopeKey: historyScopeKey,
     repoIds: resolvedSearchScope.repoIds,
     windowDays: resolvedSearchScope.windowDays,
@@ -560,8 +594,8 @@ function App() {
     searchQuery,
     resolvedSearchScope.windowDays,
   );
-  const historyDemanded =
-    searchHistoryDemanded || (!singleMode && windowDays === "all");
+  const historyDemanded = !queueOpen &&
+    (searchHistoryDemanded || (!singleMode && windowDays === "all"));
   const searchIncomplete = searchWindow.notice != null ||
     (searchHistoryDemanded && (historyIndexError || !historyIndexStatus?.allComplete));
   const checkingSearch = searchWindow.notice === "pending" ||
@@ -743,6 +777,7 @@ function App() {
       // is the only re-fetch trigger besides a filter change.
       unShown = await onPanelShown(() => {
         if (!mounted) return;
+        if (queueOpenRef.current) return;
         setRefreshNonce((n) => n + 1);
         setFetchCapabilityNonce((n) => n + 1);
         // Single-repo mode only (repo != null): optionally fetch the viewed
@@ -778,6 +813,7 @@ function App() {
       // sees `fileHistory` and fetches the file's history instead.
       unFileHistory = await onFileHistoryOpen((p) => {
         if (!mounted) return;
+        setQueueScope(null);
         setControlNotice(null);
         // Re-clicking 🕘 for the file already on screen is a refresh, not a
         // navigation — no dead history entry. refsNonce is what the
@@ -1070,6 +1106,8 @@ function App() {
   );
 
   const applyControlDelivery = useCallback((delivery: ControlDelivery) => {
+    setQueueScope(null);
+    setOpenChip(null);
     const source = delivery.source.name || "an external tool";
     if (delivery.status === "error") {
       setControlNotice({
@@ -1206,6 +1244,7 @@ function App() {
   // Every visible way into search funnels here — header button, empty-
   // state action, `/` hotkey — so they all focus the input the same way.
   const openSearch = useCallback(() => {
+    setQueueScope(null);
     dismissContextMenus();
     setOpenChip(null);
     setSearchOpen(true);
@@ -1265,7 +1304,7 @@ function App() {
   // returns [] immediately without hitting the backend so "No branches"
   // really means no rows.
   useEffect(() => {
-    if (!singleMode || !selectedRepoPath) return;
+    if (queueOpen || !singleMode || !selectedRepoPath) return;
     let cancelled = false;
     // New view signature → drop the previous view's rows NOW ("Loading
     // commits…"), so a failed fetch can never leave repo A's commits sitting
@@ -1361,6 +1400,7 @@ function App() {
     windowDays,
     refreshNonce,
     fileHistory,
+    queueOpen,
   ]);
 
   // Fingerprint refs separately from the expensive file walk. A fetch success
@@ -1493,6 +1533,13 @@ function App() {
       // `onClose={undefined}` guard.
       if (updateModal) return;
       if (openChip != null) return;
+      if (queueOpen) {
+        if (e.key === "Escape" || (e.altKey && e.key === "ArrowLeft")) {
+          e.preventDefault();
+          switchView(false);
+        }
+        return;
+      }
       if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault();
         if (e.key === "ArrowLeft") goBack();
@@ -1540,6 +1587,8 @@ function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [
     openChip,
+    queueOpen,
+    switchView,
     singleMode,
     updateModal,
     searchOpen,
@@ -1869,6 +1918,11 @@ function App() {
       type: "status",
       payload: { canonicalPath: path, status: "removed" },
     });
+    setQueueScope(scope => {
+      if (!scope) return null;
+      const paths = scope.paths === "all" ? "all" : scope.paths.filter(item => item !== path);
+      return { path: scope.path === path ? null : scope.path, paths: paths.length ? paths : "all" };
+    });
 
     const current = viewRef.current;
     if (current.repoPath === path) {
@@ -1893,7 +1947,7 @@ function App() {
       className={
         "panel panel-viewport-" +
         panelViewport +
-        (singleMode ? " single-mode" : "")
+        (singleMode && !queueOpen ? " single-mode" : "")
       }
       data-panel-viewport={panelViewport}
     >
@@ -1924,19 +1978,19 @@ function App() {
         <PanelChromeRow
           updateVersion={updateVersion}
           onOpenUpdate={openUpdateModal}
-          canGoBack={viewBack.length > 0}
-          canGoForward={viewFwd.length > 0}
-          onBack={goBack}
+          canGoBack={queueOpen || viewBack.length > 0}
+          canGoForward={!queueOpen && viewFwd.length > 0}
+          onBack={queueOpen ? () => switchView(false) : goBack}
           onForward={goForward}
           scanning={scanning}
           updateCheckNotice={updateCheckNotice}
           upstream={upstream}
-          showRepoSync={singleMode && !fileHistory && !searchOpen}
+          showRepoSync={!queueOpen && singleMode && !fileHistory && !searchOpen}
           fetchNow={fetchNow}
           fetchCapability={fetchCapability}
           onFetchNow={() => void runFetchNow()}
-          searchOpen={searchOpen}
-          onToggleSearch={() => (searchOpen ? closeSearch() : openSearch())}
+          searchOpen={searchOpen && !queueOpen}
+          onToggleSearch={() => (searchOpen && !queueOpen ? closeSearch() : openSearch())}
           pinned={pinned}
           onTogglePinned={() => void togglePanelPinned()}
           maximized={panelWindow.maximized}
@@ -1948,8 +2002,11 @@ function App() {
           onDismiss={() => void dismissPanel()}
         />
 
+        <PanelViews active={queueOpen} queue={queue} onChange={switchView}
+          beforeOpen={() => { beforeQueue.current = document.activeElement as HTMLElement | null; }} />
         <PanelFilterRow
-          searchOpen={searchOpen}
+          queueOpen={queueOpen}
+          searchOpen={searchOpen && !queueOpen}
           searchInput={searchInput}
           searching={searching}
           searchResolved={searchResolved}
@@ -1971,11 +2028,11 @@ function App() {
           repoCounts={filterRowRepoCounts}
           repoCountsLoading={filterRowRepoCountsLoading}
           pinnedRepos={pinnedRepos}
-          selectedRepoPath={selectedRepoPath}
-          selectedRepoPaths={selectedRepoPaths}
-          onSelectRepo={changeRepoPath}
-          onSelectRepos={changeRepoPaths}
-          onSelectAllRepos={resetRepoScope}
+          selectedRepoPath={queueScope ? queueScope.path : selectedRepoPath}
+          selectedRepoPaths={queueScope ? queueScope.paths : selectedRepoPaths}
+          onSelectRepo={queueScope ? path => setQueueScope({ ...queueScope, path }) : changeRepoPath}
+          onSelectRepos={queueScope ? paths => setQueueScope({ path: null, paths }) : changeRepoPaths}
+          onSelectAllRepos={queueScope ? () => setQueueScope({ path: null, paths: "all" }) : resetRepoScope}
           onToggleRepoPin={togglePin}
           onExcludeRepo={handleExcludeRepo}
           fileHistory={fileHistory}
@@ -1997,9 +2054,9 @@ function App() {
         />
       </header>
       <PanelNotices
-        searchWindow={searchWindow}
+        searchWindow={queueOpen ? undefined : searchWindow}
         showFacetError={
-          searchFacetsActive
+          queueOpen ? false : searchFacetsActive
             ? searchFacetsError
             : !singleMode && facetsError
         }
@@ -2019,7 +2076,7 @@ function App() {
         onDismissControlNotice={() => setControlNotice(null)}
       />
       <section className="panel-body">
-        {!firstRunTipSeen && !searching && !fileHistory && allRepos.length > 0 && (
+        {!queueOpen && !firstRunTipSeen && !searching && !fileHistory && allRepos.length > 0 && (
           <FirstRunTip onDismiss={dismissFirstRunTip} />
         )}
         {allRepos.length === 0 && !singleMode ? (
@@ -2033,6 +2090,8 @@ function App() {
           />
         ) : (
           <>
+            {queueOpen && <ReviewQueue queue={queue} />}
+            <div className={queueOpen ? "browse-host-hidden" : "browse-host"}>
             {searching && (
               // Active search: the timeline body IS the result list — the
               // same windowed machinery with the query as one more filter
@@ -2068,7 +2127,8 @@ function App() {
                     searchScopeLabel={searchScopeLabel}
                     searchWidenActions={searchWidenActions}
                     expansionControlRef={expansionControlRef}
-                    inactive={!searchResolved}
+                    inactive={queueOpen || !searchResolved}
+                    suspended={queueOpen}
                   />
                 )}
                 {!searchResolved && (
@@ -2080,6 +2140,7 @@ function App() {
             )}
             {!searching && singleMode && (
               <SingleRepoView
+                inactive={queueOpen}
                 filteredCommits={filteredCommits}
                 allCommits={singleRepoCommitsWithAnchor}
                 commitsError={commitsError}
@@ -2131,9 +2192,10 @@ function App() {
                 onOpenSearch={openSearch}
                 onSnapshotGeneration={acceptBrowseSnapshot}
                 expansionControlRef={expansionControlRef}
-                inactive={searching || singleMode}
-                suspended={searching || singleMode}
+                inactive={queueOpen || searching || singleMode}
+                suspended={queueOpen || searching || singleMode}
               />
+            </div>
             </div>
           </>
         )}

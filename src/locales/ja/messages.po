@@ -119,6 +119,16 @@ msgid "review.hiddenSelection"
 msgstr "非表示の選択{count}件はコピー対象外"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.ready"
+msgstr "レビュー待ち {count} 件"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.pending"
+msgstr "要確認 {count} 件"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "time.daysAgo"
 msgstr "{count}日前"
@@ -461,9 +471,39 @@ msgid "panel.search.checkFullHint"
 msgstr "指定期間とフィルターを維持してローカルの全履歴を確認します"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.unavailable"
+msgstr "接続を確認"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.inspect"
+msgstr "詳細を見る"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.retryRemote"
+msgstr "ドライブを確認"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.search.checkFull"
 msgstr "全履歴で確認"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.attention"
+msgstr "起点を確認"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.remote"
+msgstr "他の確認が遅れないよう、このドライブは個別に確認します。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.checking"
+msgstr "{count} 件を確認中"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -481,6 +521,11 @@ msgid "panel.fetch.checkingTitle"
 msgstr "このリポジトリに origin リモートがあるか確認しています"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.loading"
+msgstr "確認中…"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
 msgid "settings.updates.policyExternal"
 msgstr "アップデートの確認には {checkProvider} を使用します。インストールは {installProvider} が管理します。"
@@ -491,9 +536,19 @@ msgid "settings.updates.policyInApp"
 msgstr "アップデートの確認には {checkProvider} を使用します。{installProvider} を通じてアプリ内でインストールします。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.how"
+msgstr "下のフォルダーを選んで起点を設定してください。その後の新しいコミットだけが対象です。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.rangeChoice"
 msgstr "コミット範囲を選択"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.setup"
+msgstr "レビューを始める"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -701,9 +756,24 @@ msgid "clipboard.copyWithReference"
 msgstr "参照付きでコピー"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.failed"
+msgstr "一覧を確認できませんでした。保存した起点は変わりません。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.failed"
 msgstr "レビューを読み込めませんでした。以下の詳細を確認して更新してください。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.openFailed"
+msgstr "レビューを開けませんでした。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.unreadable"
+msgstr "この作業フォルダーを読み取れませんでした。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -786,9 +856,19 @@ msgid "filters.branches.countUnavailableTitle"
 msgstr "{count} 回再試行しても件数を取得できませんでした。このリストを閉じて開き直すと再試行します。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.worktree"
+msgstr "現在の変更"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.worktree"
 msgstr "現在の変更"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.scope"
+msgstr "現在のチェックアウト · 全期間"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1046,6 +1126,11 @@ msgid "diff.context.full"
 msgstr "全体"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.details"
+msgstr "パスとコミット ID"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
 msgid "diff.image.lfsFile"
 msgstr "Git LFS ファイル"
@@ -1080,6 +1165,11 @@ msgstr "gitwink アップデート"
 #: src/i18n/messages/updates.ts
 msgid "common.gotIt"
 msgstr "了解"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.detached"
+msgstr "HEAD が切り離されています。保存せずにコミットを確認できます。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -1347,6 +1437,11 @@ msgid "diff.minimap.newViewport"
 msgstr "新しい側（変更後）の表示範囲"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.changed"
+msgstr "新しいコミット"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.cancelledOut"
 msgstr "新しいコミットがありますが、最終的なファイルの差分はありません"
@@ -1415,6 +1510,11 @@ msgstr "過去24時間にコミットはありません。"
 #: src/i18n/messages/panel.ts
 msgid "panel.single.noCommits"
 msgstr "条件に一致するコミットはありません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.unborn"
+msgstr "最初のコミット前"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -1487,6 +1587,16 @@ msgid "panel.single.noMatchLimited"
 msgstr "この範囲で最近読み込んだ {limit}件のコミットには一致するものがありません。古いコミットは未確認です。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.clear"
+msgstr "前回のレビュー以降に新しいコミットはありません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.current"
+msgstr "新しいコミットなし"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.upToDate"
 msgstr "起点より新しいコミットはありません"
@@ -1500,6 +1610,11 @@ msgstr "ファイル末尾に改行なし"
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.noOrigin"
 msgstr "origin リモートが設定されていません"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.none"
+msgstr "選択範囲に登録されたフォルダーがありません。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/updates.ts
@@ -1520,6 +1635,11 @@ msgstr "このブランチにはレビュー基準がありません。以前の
 #: src/i18n/messages/diff.ts
 msgid "diff.text.none"
 msgstr "表示できるテキスト差分はありません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.missing"
+msgstr "未設定"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -1545,6 +1665,11 @@ msgstr "今後は {head} より後のコミットだけを表示します。過�
 #: src/i18n/messages/filters.ts
 msgid "filters.repos.openAria"
 msgstr "{path} の {repo} を開く"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.open"
+msgstr "変更を開く"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/settings.ts
@@ -1605,6 +1730,11 @@ msgstr "パネルのショートカット"
 #: src/i18n/messages/settings.ts
 msgid "settings.appearance.panelSize"
 msgstr "パネルサイズ"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.switch"
+msgstr "表示の切り替え"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -1752,6 +1882,11 @@ msgid "review.refresh"
 msgstr "更新"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.refresh"
+msgstr "一覧を更新"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.chooseAgain"
 msgstr "現在の作業フォルダーを再読み込み"
@@ -1867,6 +2002,11 @@ msgid "common.retry"
 msgstr "再試行"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.retry"
+msgstr "再試行"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.moved"
 msgstr "確認基準を変更しました。"
@@ -1880,6 +2020,11 @@ msgstr "レビュー基準を保存しました。"
 #: src/i18n/messages/review.ts
 msgid "review.includeEarlier"
 msgstr "保存した基準から確認"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.queue"
+msgstr "レビュー待ち"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
@@ -2108,6 +2253,11 @@ msgid "diff.files.showHistory"
 msgstr "{file} の履歴を表示"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.showHistory"
+msgstr "間のコミットを見る"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.more"
 msgstr "さらに表示"
@@ -2131,6 +2281,11 @@ msgstr "変更ファイル {total} 件中 {shown} 件を表示"
 #: src/i18n/messages/panel.ts
 msgid "panel.single.fileCoverageShallow"
 msgstr "このシャロークローンで利用できるすべてのファイル履歴を表示しています。それ以前の履歴はローカルに存在しません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.limit"
+msgstr "先頭の 100 件を表示しています。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
@@ -2213,9 +2368,19 @@ msgid "diff.image.lfsHint"
 msgstr "実際の画像は Git LFS に保存されています。gitwink はまだ LFS オブジェクトを取得しないため、プレビューできません。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.moved"
+msgstr "ブランチ、コミット、または起点が変わりました。現在の作業フォルダーを確認してください。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.footer.pasteNoPath"
 msgstr "クリップボードに貼り付け可能な絶対パスがありません。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.diverged"
+msgstr "履歴が保存したコミットから続いていません。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/diff.ts
@@ -2248,6 +2413,11 @@ msgid "review.diverged"
 msgstr "保存した基準が現在のリポジトリまたは履歴と一致しません。コミット範囲を指定して確認し、新しい基準を設定してください。"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.lost"
+msgstr "保存したコミットが見つかりません。"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
 msgid "review.detached"
 msgstr "ブランチから切り離された状態です。起点を保存せずにコミットを確認できます。"
@@ -2256,6 +2426,16 @@ msgstr "ブランチから切り離された状態です。起点を保存せず
 #: src/i18n/messages/review.ts
 msgid "review.differentBase"
 msgstr "保存した確認基準と比較の開始点が異なります。以前の変更が含まれていない可能性があります。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.newRepo"
+msgstr "このフォルダーのリポジトリが変わりました。"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.offline"
+msgstr "フォルダーに接続できないか、移動しています。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts
@@ -2286,6 +2466,11 @@ msgstr "シャロークローンです。ローカル境界より前の履歴は
 #: src/i18n/messages/filters.ts
 msgid "filters.search.scopeTime"
 msgstr "期間"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/queue.ts
+msgid "queue.timeline"
+msgstr "タイムライン"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/review.ts
