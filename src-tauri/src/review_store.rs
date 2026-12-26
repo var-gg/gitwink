@@ -4,7 +4,7 @@ use crate::{
     review_types::{ReviewBaseline, ReviewSnapshot},
 };
 use anyhow::{bail, Context, Result};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use std::path::Path;
 
 /// Merely inspecting a checkout must not create a profile or take the
@@ -21,9 +21,24 @@ pub fn reader(path: &Path) -> Result<Connection> {
         initialize(&conn)?;
         return Ok(conn);
     }
-    let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    conn.busy_timeout(std::time::Duration::from_secs(5))?;
-    Ok(conn)
+    let open = |flags| -> rusqlite::Result<Connection> {
+        let conn = Connection::open_with_flags(path, flags)?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
+        // Force the pager to inspect the journal before returning a reader.
+        conn.query_row("PRAGMA schema_version", [], |r| r.get::<_, i64>(0))?;
+        Ok(conn)
+    };
+    match open(OpenFlags::SQLITE_OPEN_READ_ONLY) {
+        Err(rusqlite::Error::SqliteFailure(err, _))
+            if err.extended_code == rusqlite::ffi::SQLITE_READONLY_ROLLBACK =>
+        {
+            // A crash left a hot journal. Only SQLite can safely roll back
+            // the unfinished transaction. Never create a file or run DDL.
+            drop(open(OpenFlags::SQLITE_OPEN_READ_WRITE)?);
+            Ok(open(OpenFlags::SQLITE_OPEN_READ_ONLY)?)
+        }
+        result => Ok(result?),
+    }
 }
 
 pub fn initialize(conn: &Connection) -> Result<()> {

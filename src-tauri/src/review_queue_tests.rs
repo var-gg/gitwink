@@ -100,6 +100,48 @@ fn reading_a_checkout_does_not_create_or_modify_review_storage() {
 }
 
 #[test]
+fn queue_recovers_an_interrupted_baseline_write_before_reading() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("review.sqlite");
+    let source = root.path().join("fixture.sqlite");
+    let repo = Repository::init(root.path().join("project")).unwrap();
+    let head = commit(&repo, "readme", "committed");
+    let mut db = cache::migrated_test_db();
+    let paths = [register(&mut db, repo.workdir().unwrap())];
+    {
+        let mut writer = Connection::open(&source).unwrap();
+        review_store::initialize(&writer).unwrap();
+        start(&mut writer, &paths[0]);
+        // Spill uncommitted pages and capture both files as a crash would
+        // leave them. No other process accesses this temporary fixture.
+        writer
+            .execute_batch(
+                "PRAGMA journal_mode=DELETE;
+             PRAGMA cache_size=4;
+             BEGIN IMMEDIATE;
+             UPDATE reviewed_baselines SET head='partial';
+             INSERT INTO reviewed_baselines VALUES('temp','temp','temp',zeroblob(131072));",
+            )
+            .unwrap();
+        std::fs::copy(&source, &file).unwrap();
+        std::fs::copy(
+            source.with_extension("sqlite-journal"),
+            file.with_extension("sqlite-journal"),
+        )
+        .unwrap();
+    }
+    let mut reader = review_store::reader(&file).unwrap();
+    let list = rows(&db, &mut reader, &paths);
+    assert_eq!(list[0].state, "current");
+    let target = list[0].target.as_ref().unwrap();
+    assert_eq!(target.baseline.as_ref().unwrap().head, head);
+    assert!(reader
+        .execute("DELETE FROM reviewed_baselines", [])
+        .is_err());
+    assert!(!file.with_extension("sqlite-journal").exists());
+}
+
+#[test]
 fn linked_worktrees_and_an_independent_clone_keep_separate_baselines() {
     let root = tempfile::tempdir().unwrap();
     let dir = root.path().join("orbit");
