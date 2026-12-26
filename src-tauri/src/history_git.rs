@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use git2::{Oid, Repository, Sort};
+use git2::{Oid, Repository};
 use tokio_util::sync::CancellationToken;
 
 use crate::git::CommitSummary;
@@ -378,11 +378,12 @@ where
             revwalk.push(oid)?;
         }
     } else {
-        // set_sorting resets roots, so it must precede every push.
-        revwalk
-            .set_sorting(Sort::TIME)
-            .context("sort history revwalk")?;
+        // Full coverage publishes an unordered set only at EOF. Sorting it in
+        // libgit2 would stall the first batch and cancellation on deep repos.
         for root in &snapshot.roots {
+            if cancellation.is_cancelled() {
+                return Ok(WalkCompletion::Cancelled(WalkStats::default()));
+            }
             let oid =
                 Oid::from_str(&root.oid).with_context(|| format!("parse root oid {}", root.oid))?;
             revwalk

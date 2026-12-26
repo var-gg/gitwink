@@ -193,8 +193,8 @@ const REMOTE_REF_COUNT_CAP: usize = 500;
 fn ref_commit_count(repo: &Repository, tip: Oid, cap: usize) -> u32 {
     let mut count = 0u32;
     if let Ok(mut rw) = repo.revwalk() {
-        // libgit2: set_sorting MUST be called before any push/hide.
-        let _ = rw.set_sorting(Sort::TIME);
+        // Only the count matters. TIME sorts the entire reachable history
+        // before returning even the first row on the bundled libgit2.
         if rw.push(tip).is_ok() {
             for (i, oid_res) in rw.enumerate() {
                 if oid_res.is_err() {
@@ -309,12 +309,27 @@ pub fn count_branch_commits(
 ) -> Result<Vec<BranchCommitCount>> {
     let repo = Repository::open(repo_path)
         .with_context(|| format!("open repo {}", repo_path.display()))?;
+    Ok(count_ref_tips(
+        &repo,
+        ref_names,
+        LOCAL_REF_COUNT_CAP,
+        REMOTE_REF_COUNT_CAP,
+    ))
+}
+
+fn count_ref_tips(
+    repo: &Repository,
+    ref_names: &[String],
+    local_cap: usize,
+    remote_cap: usize,
+) -> Vec<BranchCommitCount> {
     let mut out = Vec::with_capacity(ref_names.len());
+    let mut counts = HashMap::new();
     for ref_name in ref_names {
         let cap = if ref_name.starts_with("refs/remotes/") {
-            REMOTE_REF_COUNT_CAP
+            remote_cap
         } else {
-            LOCAL_REF_COUNT_CAP
+            local_cap
         };
         let Ok(reference) = repo.find_reference(ref_name) else {
             continue;
@@ -322,12 +337,17 @@ pub fn count_branch_commits(
         let Some(tip) = reference.target() else {
             continue;
         };
+        // Many local/remote aliases share a tip. Keep each kind's sentinel
+        // independent and reuse results only for this one response.
+        let count = *counts
+            .entry((tip, cap))
+            .or_insert_with(|| ref_commit_count(repo, tip, cap));
         out.push(BranchCommitCount {
             ref_name: ref_name.clone(),
-            count: ref_commit_count(&repo, tip, cap),
+            count,
         });
     }
-    Ok(out)
+    out
 }
 
 /// Cap shown to the user when ahead/behind crosses 99. We clamp the integer
@@ -460,16 +480,9 @@ pub fn current_upstream_status(
 /// fine — the timeline is for recent work, and label is a hint, not truth.
 const BRANCH_LABEL_SCAN_CAP: usize = 5_000;
 
-/// How many consecutive sub-cutoff commits a TIME-sorted walk tolerates
-/// before it stops. Committer dates are NOT monotone along ancestry
-/// (`rebase --committer-date-is-author-date`, `git am` imports, skewed CI
-/// clocks), and libgit2's GIT_SORT_TIME is a frontier priority queue — a
-/// skew-OLD-dated child pops BEFORE its newer-dated ancestors are even
-/// discovered. Breaking on first sight of an old commit therefore hides
-/// live in-window history sitting behind it; since the walk result doubles
-/// as the live set `cache::reconcile_repo_commits` trusts for DELETION,
-/// that would be destructive, not just cosmetic. git's own `--since`
-/// handling keeps walking with a slop for exactly this reason.
+/// A lazy walk can encounter a skew-dated child before a more recent
+/// ancestor. Tolerate a short run of old commits before stopping. A date
+/// cutoff is never proof of exhaustion for deletion or publication.
 pub(crate) const CUTOFF_SLOP: usize = 32;
 
 /// A `refs/remotes/<remote>/<short>` ref pinned to a single commit. We don't
@@ -686,12 +699,14 @@ fn compute_branch_labels_impl(
         return Some(labels);
     };
 
+    let mut visited_tips = HashSet::new();
     if let Some(tip) = repo
         .head()
         .ok()
         .and_then(|h| h.peel_to_commit().ok())
         .map(|c| c.id())
     {
+        visited_tips.insert(tip);
         let hits = limited_reachable_membership_impl(
             repo,
             tip,
@@ -732,6 +747,11 @@ fn compute_branch_labels_impl(
             let Some(tip) = r.target() else {
                 continue;
             };
+            // The first matching branch has precedence. Later aliases can
+            // never resolve any of the remaining targets.
+            if !visited_tips.insert(tip) {
+                continue;
+            }
             let hits = limited_reachable_membership_impl(
                 repo,
                 tip,
@@ -2146,6 +2166,38 @@ mod tests {
             vec!["third", "second", "first"]
         );
         assert_eq!(commits[0].timestamp, 3_000);
+    }
+
+    #[test]
+    fn counts_aliases_in_request_order_with_the_right_sentinel() {
+        let dir = TempDir::new().unwrap();
+        let repo = Repository::init(dir.path()).unwrap();
+        let mut last = None;
+        for i in 0..5 {
+            let parents: Vec<_> = last.iter().collect();
+            let oid = commit_with_time(&repo, "tick", 100 + i as i64, &parents);
+            last = Some(repo.find_commit(oid).unwrap());
+        }
+        let tip = last.unwrap().id();
+        let names = [
+            "refs/remotes/origin/one",
+            "refs/heads/two",
+            "refs/remotes/origin/three",
+        ];
+        for name in names {
+            repo.reference(name, tip, false, "fixture").unwrap();
+        }
+        let counts = count_ref_tips(&repo, &names.map(str::to_owned), 6, 2);
+        assert_eq!(
+            counts
+                .iter()
+                .map(|c| c.ref_name.as_str())
+                .collect::<Vec<_>>(),
+            names
+        );
+        assert_eq!(counts[0].count, 3);
+        assert_eq!(counts[1].count, 5);
+        assert_eq!(counts[2].count, counts[0].count);
     }
 
     #[test]
