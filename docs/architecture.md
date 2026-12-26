@@ -114,7 +114,8 @@
   At most 32 text patches and 40 KiB of patch text fit in a request. The
   64 KiB total includes revisions, descriptions and omissions. Validate all
   selected paths again before writing, including metadata-only selections.
-  A file filter narrows copying. It does not redefine the commit interval.
+  A file filter narrows copying. Clear a filter hiding files before
+  acknowledging or moving the baseline for the entire commit interval.
 
 ## v0.1 → v0.2 sketch
 

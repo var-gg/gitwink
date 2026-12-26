@@ -39,6 +39,12 @@ export function ReviewApp() {
     request: ReviewRequest; snapshot: ReviewSnapshot; selected: Set<string>; active: string | null;
   } | null>(null);
   const scope = useMemo(() => reviewScope(snapshot?.files ?? [], query, selected), [snapshot, query, selected]);
+  // Filtering narrows clipboard scope. A baseline always covers the whole
+  // commit interval, including unchecked paths and files hidden by a query.
+  const hiddenByFilter = (snapshot?.files.length ?? 0) - scope.visible.length;
+  function changeFilter(value: string) {
+    setNotice(null); setResetId(null); setQuery(value);
+  }
   const shown = scope.visible.find(f => f.id === active)
     ?? scope.visible.find(f => f.group !== "untracked");
 
@@ -137,7 +143,7 @@ export function ReviewApp() {
   const reconnect = snapshot?.baselineStatus === "repository_changed"
     && snapshot.baseline?.head === snapshot.head && snapshot.canResetBaseline;
   async function mark(resetFrom: string | null = null) {
-    if (!snapshot || busy || dirty) return;
+    if (!snapshot || busy || dirty || hiddenByFilter) return;
     if (resetFrom === null ? !snapshot.canMarkReviewed : resetId !== snapshot.id || !snapshot.canResetBaseline) return;
     const id = generation.current;
     setBusy(true); setError(null);
@@ -159,7 +165,7 @@ export function ReviewApp() {
       <div className="review-actions">
         <button onClick={refresh} disabled={!request || busy || invalid}>{i18n._(m.refresh)}</button>
         <button onClick={() => void copy()} disabled={!snapshot || !scope.copyIds.size || busy || dirty}>{translate(i18n, m.copyCount, { count: scope.copyIds.size })}</button>
-        {snapshot?.canMarkReviewed && <button className="review-primary" onClick={() => void mark()} disabled={busy || dirty}>
+        {snapshot?.canMarkReviewed && <button className="review-primary" onClick={() => void mark()} disabled={busy || dirty || hiddenByFilter > 0}>
           {i18n._(snapshot.baselineStatus === "missing" && snapshot.mode === "sinceReviewed" ? m.start : m.mark)}</button>}
       </div>
     </header>
@@ -176,7 +182,12 @@ export function ReviewApp() {
       <button disabled={busy || invalid}>{i18n._(m.compare)}</button>
     </form>}
     {dirty && <div role="status" className="review-notice">{i18n._(m.applyDraft)}</div>}
-    {!dirty && snapshot?.canResetBaseline && snapshot.baseline && snapshot.head &&
+    {!dirty && hiddenByFilter > 0 && (snapshot?.canMarkReviewed || snapshot?.canResetBaseline) &&
+      <div className="review-notice review-baseline" role="status">
+        <span>{translate(i18n, m.filteredRange, { count: hiddenByFilter })}</span>
+        <button disabled={busy} onClick={() => changeFilter("")}>{i18n._(m.showRange)}</button>
+      </div>}
+    {!dirty && hiddenByFilter === 0 && snapshot?.canResetBaseline && snapshot.baseline && snapshot.head &&
       <div className="review-notice review-baseline" role="status">
         {resetId === snapshot.id ? <>
           <span>{reconnect ? translate(i18n, m.confirmReconnect, { head: snapshot.head.slice(0, 10) })
@@ -200,7 +211,7 @@ export function ReviewApp() {
     <div className="review-body">{snapshot ? <>
       <ReviewFiles onPrepare={prepare} files={snapshot.files} visible={scope.visible} busy={busy} hidden={scope.hidden}
         active={shown?.id ?? null} onOpen={setActive} selected={selected} query={query}
-        onQuery={value => { setNotice(null); setQuery(value); }}
+        onQuery={changeFilter}
         onSelect={ids => { setNotice(null); setSelected(ids); }} />
       <ReviewPatch key={snapshot.id + ":" + shown?.id} snapshot={snapshot} file={shown} />
     </> : !error && <div className="review-empty" role="status">{i18n._(diffMessages.loading)}</div>}</div>

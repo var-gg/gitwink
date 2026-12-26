@@ -2013,6 +2013,11 @@ msgid "settings.shortcut.title"
 msgstr "단축키"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.showRange"
+msgstr "모든 파일 보기"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.showAllTime"
 msgstr "전체 기간 보기"
@@ -2136,6 +2141,11 @@ msgstr "diff를 표시할 수 없습니다."
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.inProgressTitle"
 msgstr "기존 origin 가져오기가 아직 진행 중입니다"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.filteredRange"
+msgstr "파일 필터로 {count}개가 숨겨졌습니다. 확인 기준은 범위 전체에 적용되므로 먼저 모든 파일을 표시하세요."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts

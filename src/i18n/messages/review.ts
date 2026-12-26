@@ -19,6 +19,8 @@ export const reviewMessages = {
   differentBase: msg({ id: "review.differentBase", message: "This comparison starts at a different commit than the saved baseline. Earlier changes may be missing." }),
   includeEarlier: msg({ id: "review.includeEarlier", message: "Review from saved baseline" }),
   moveBaseline: msg({ id: "review.moveBaseline", message: "Move baseline…" }),
+  filteredRange: msg({ id: "review.filteredRange", message: "The file filter hides {count} items. Review applies to the whole range. Show all files to continue." }),
+  showRange: msg({ id: "review.showRange", message: "Show all files" }),
   newClone: msg({ id: "review.newClone", message: "This folder now contains a different repository at the same commit. Its review history is separate." }),
   reconnect: msg({ id: "review.reconnect", message: "Reconnect baseline…" }),
   confirmReconnect: msg({ id: "review.confirmReconnect", message: "Use {head} as the baseline for this repository? This replaces the previous repository’s link for this branch." }),

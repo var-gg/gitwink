@@ -2013,6 +2013,11 @@ msgid "settings.shortcut.title"
 msgstr "ショートカット"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.showRange"
+msgstr "すべてのファイルを表示"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.showAllTime"
 msgstr "全期間を表示"
@@ -2136,6 +2141,11 @@ msgstr "差分を表示できません。"
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.inProgressTitle"
 msgstr "既存の origin fetch はまだ実行中です"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.filteredRange"
+msgstr "フィルターで {count} 件を非表示にしています。レビュー基準は範囲全体に適用されるため、すべて表示してから続けてください。"
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts

@@ -2013,6 +2013,11 @@ msgid "settings.shortcut.title"
 msgstr "Shortcut"
 
 #. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.showRange"
+msgstr "Show all files"
+
+#. js-lingui-explicit-id
 #: src/i18n/messages/panel.ts
 msgid "panel.single.showAllTime"
 msgstr "Show all time"
@@ -2136,6 +2141,11 @@ msgstr "The diff can't be shown."
 #: src/i18n/messages/panel.ts
 msgid "panel.fetch.inProgressTitle"
 msgstr "The existing origin fetch is still running"
+
+#. js-lingui-explicit-id
+#: src/i18n/messages/review.ts
+msgid "review.filteredRange"
+msgstr "The file filter hides {count} items. Review applies to the whole range. Show all files to continue."
 
 #. js-lingui-explicit-id
 #: src/i18n/messages/repositories.ts

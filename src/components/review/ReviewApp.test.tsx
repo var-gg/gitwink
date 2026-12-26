@@ -124,6 +124,24 @@ it("blocks stale actions during a range edit and refreshes the exact draft", asy
   expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Base: A"));
 });
 
+it("lets the file filter narrow copy but requires the whole range to be visible before acknowledgement", async () => {
+  vi.mocked(ipc.reviewSnapshot).mockResolvedValue({ ...range, files: [...range.files, file("billing.ts", "range")] });
+  await open({ kind: "range", repoPath: "/repo", base: "B", head: "HEAD" });
+  await type(filter, "badge");
+  expect(find(".review-primary").disabled).toBe(true);
+  expect(find(".review-baseline").textContent).toContain("hides 1");
+  await click(".review-primary");
+  expect(ipc.markReviewed).not.toHaveBeenCalled();
+  await click(copy);
+  expect(ipc.reviewCopyPatches).toHaveBeenCalledWith("snapshot", ["range:badge.ts"]);
+  await click(".review-baseline button");
+  expect(find<HTMLInputElement>(filter).value).toBe("");
+  expect(container.querySelectorAll(".review-file-row")).toHaveLength(2);
+  expect(find(".review-primary").disabled).toBe(false);
+  await click(".review-primary");
+  expect(ipc.markReviewed).toHaveBeenCalledExactlyOnceWith("snapshot", null);
+});
+
 it("offers the earlier changes and only resets a different baseline after a separate confirmation", async () => {
   vi.mocked(ipc.reviewSnapshot).mockResolvedValue({ ...range,
     baseline: { identity: "physical", head: "A" }, canMarkReviewed: false, canResetBaseline: true });
