@@ -1346,7 +1346,7 @@ fn load_learned_roots(conn: &Connection) -> Result<Vec<LearnedRoot>> {
     Ok(rows)
 }
 
-fn load_exclusion_identities(conn: &Connection) -> Result<std::collections::HashSet<String>> {
+pub(crate) fn load_exclusion_identities(conn: &Connection) -> Result<std::collections::HashSet<String>> {
     let mut stmt = conn.prepare(
         "SELECT canonical_path FROM discovery_tombstones \
          UNION SELECT canonical_path FROM repos WHERE user_state = 'removed'",

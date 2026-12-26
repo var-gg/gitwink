@@ -119,8 +119,31 @@ pub fn snapshot(
     let live_head = current.head.clone();
     let baseline_status =
         baseline_status(&repo, &current, &identity, baseline.as_ref())?.to_string();
+    let routed;
+    let mut stale_target = false;
+    let request = if let ReviewRequest::FromQueue {
+        repo_path,
+        target,
+        worktree,
+    } = request
+    {
+        stale_target = target.branch != current.branch
+            || target.head != live_head
+            || target.identity != identity
+            || target.baseline != baseline;
+        let repo_path = repo_path.clone();
+        routed = if *worktree {
+            ReviewRequest::Worktree { repo_path }
+        } else {
+            ReviewRequest::SinceReviewed { repo_path }
+        };
+        &routed
+    } else {
+        request
+    };
     let mut untracked_budget = 0;
     let (mode, base, selected_head, fingerprint, files) = match request {
+        _ if stale_target => ("targetChanged", None, live_head.clone(), None, Vec::new()),
         ReviewRequest::Worktree { .. } => {
             let mut before = review_worktree::inventory(&repo)?;
             untracked_budget = before.remaining;
@@ -173,7 +196,7 @@ pub fn snapshot(
                     ),
                     live_head.clone().context("Missing HEAD")?,
                 ),
-                ReviewRequest::Worktree { .. } => unreachable!(),
+                ReviewRequest::Worktree { .. } | ReviewRequest::FromQueue { .. } => unreachable!(),
             };
             let diff = git_diff::tree_diff(&repo, base.as_deref(), &selected_head, 3, false)?;
             let files = git_diff::describe_diff(&repo, &diff)?
@@ -388,4 +411,52 @@ impl<'r> PatchReader<'r> {
             ),
         }
     }
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewHistory {
+    commits: Vec<HistoryItem>,
+    truncated: bool,
+}
+
+#[derive(serde::Serialize)]
+struct HistoryItem {
+    hash: String,
+    subject: String,
+}
+
+/// Commits can cancel each other out. Only inspect the intervening history
+/// on request, keeping the normal queue and review paths independent of it.
+pub fn history(snapshot: &ReviewSnapshot) -> Result<ReviewHistory> {
+    if snapshot.mode != "sinceReviewed"
+        || snapshot.baseline_status != "ready"
+        || snapshot.base == snapshot.head
+    {
+        bail!("Open a review from the saved point first.");
+    }
+    let repo = validate(snapshot)?;
+    let mut walk = repo.revwalk()?;
+    walk.push(git2::Oid::from_str(
+        snapshot.head.as_deref().context("Missing head")?,
+    )?)?;
+    walk.hide(git2::Oid::from_str(
+        snapshot.base.as_deref().context("Missing baseline")?,
+    )?)?;
+    let mut commits = Vec::new();
+    for id in walk.by_ref().take(100) {
+        let commit = repo.find_commit(id?)?;
+        commits.push(HistoryItem {
+            hash: commit.id().to_string(),
+            subject: commit
+                .summary()
+                .unwrap_or_default()
+                .chars()
+                .take(256)
+                .collect(),
+        });
+    }
+    let truncated = walk.next().transpose()?.is_some();
+    validate(snapshot)?;
+    Ok(ReviewHistory { commits, truncated })
 }

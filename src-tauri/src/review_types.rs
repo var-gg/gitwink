@@ -24,12 +24,18 @@ pub enum ReviewRequest {
     Worktree {
         repo_path: String,
     },
+    FromQueue {
+        repo_path: String,
+        target: ReviewTarget,
+        worktree: bool,
+    },
 }
 impl ReviewRequest {
     pub fn repo_path(&self) -> &str {
         match self {
             Self::SinceReviewed { repo_path }
             | Self::Latest { repo_path, .. }
+            | Self::FromQueue { repo_path, .. }
             | Self::Range { repo_path, .. }
             | Self::Worktree { repo_path } => repo_path,
         }
@@ -41,6 +47,17 @@ impl ReviewRequest {
 pub struct ReviewBaseline {
     pub identity: String,
     pub head: String,
+}
+
+/// A row describes the checkout the user actually chose. It's never proof
+/// that a later snapshot is safe to acknowledge.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewTarget {
+    pub identity: String,
+    pub branch: String,
+    pub head: Option<String>,
+    pub baseline: Option<ReviewBaseline>,
 }
 
 #[derive(Debug, Clone, Serialize)]

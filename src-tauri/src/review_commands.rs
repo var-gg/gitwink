@@ -1,7 +1,7 @@
 use crate::{cache, discovery_orchestrator as catalog, review_git, review_store, review_types::*};
 use anyhow::{bail, Context, Result};
 use std::{collections::VecDeque, path::Path, sync::Mutex};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 #[derive(Default)]
 pub struct ReviewSessions(Mutex<VecDeque<std::sync::Arc<ReviewSnapshot>>>);
@@ -25,7 +25,7 @@ impl ReviewSessions {
     }
 }
 
-fn store(app: &AppHandle) -> Result<rusqlite::Connection> {
+pub(crate) fn store(app: &AppHandle) -> Result<rusqlite::Connection> {
     let dir = app.path().app_data_dir()?;
     std::fs::create_dir_all(&dir)?;
     let conn = rusqlite::Connection::open(dir.join("review.sqlite"))?;
@@ -164,7 +164,30 @@ pub async fn review_mark_reviewed(
             let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
             review_store::mark(&mut store(&app)?, &snapshot, reset_from.as_deref(), || {
                 check_active(&app, &snapshot.repo_path)
-            })
+            })?;
+            // Commit succeeded. A closed panel must not turn this into a
+            // failed save or prompt the user to write the same decision twice.
+            let _ = app.emit_to("panel", "review://baseline-changed", &snapshot.repo_path);
+            Ok(())
+        })()
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn review_history(
+    app: AppHandle,
+    snapshot_id: String,
+) -> Result<review_git::ReviewHistory, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        (|| -> Result<_> {
+            let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
+            check_active(&app, &snapshot.repo_path)?;
+            let history = review_git::history(&snapshot)?;
+            check_active(&app, &snapshot.repo_path)?;
+            Ok(history)
         })()
         .map_err(|e| e.to_string())
     })

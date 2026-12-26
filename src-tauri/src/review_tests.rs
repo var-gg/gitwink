@@ -10,7 +10,7 @@ fn mark(
     review_store::mark(conn, snapshot, reset_from, || Ok(()))
 }
 
-fn commit(repo: &Repository, name: &str, text: &str) -> String {
+pub(crate) fn commit(repo: &Repository, name: &str, text: &str) -> String {
     std::fs::write(repo.workdir().unwrap().join(name), text).unwrap();
     let mut index = repo.index().unwrap();
     index.add_path(Path::new(name)).unwrap();

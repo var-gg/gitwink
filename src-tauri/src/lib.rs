@@ -24,6 +24,7 @@ mod review_git;
 mod review_commands;
 mod review_copy;
 mod review_window;
+mod review_queue;
 mod search_window;
 #[cfg(test)]
 mod review_tests;
@@ -107,6 +108,7 @@ pub fn run() {
             app.manage(diff_commands::ChangedFilesCache::default());
             app.manage(review_commands::ReviewSessions::default());
             app.manage(review_window::PendingReview::default());
+            app.manage(Arc::new(review_queue::ReviewQueue::default()));
             app.manage(fetch::FetchCoordinator::default());
             app.manage(discovery_scheduler::ScanState::default());
             app.manage(Arc::new(file_history_jobs::FileHistoryJobs::default()));
@@ -457,6 +459,9 @@ pub fn run() {
             review_commands::review_copy_patches,
             review_commands::review_validate,
             review_commands::review_mark_reviewed,
+            review_commands::review_history,
+            review_queue::request_review_queue,
+            review_queue::release_review_queue,
             diff_commands::commit_file_blobs,
             commands::file_history,
             commands::cancel_file_history,
