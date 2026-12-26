@@ -361,3 +361,48 @@ fn opening_an_untracked_file_pins_only_its_literal_path_and_detects_same_stat_ed
     assert!(crate::review_copy::patches(&s, &[id.into()]).is_err());
     assert!(review_git::prepare_untracked(&s, "untracked:not-shown.tmp").is_err());
 }
+
+#[test]
+fn context_validates_selected_metadata_beyond_patch_limits_and_keeps_binary_files_lazy() {
+    let dir = tempfile::tempdir().unwrap();
+    let repo = Repository::init(dir.path()).unwrap();
+    commit(&repo, "start.txt", "initial\n");
+    for i in 0..33 {
+        std::fs::write(dir.path().join(format!("asset-{i}.png")), b"binary").unwrap();
+    }
+    let long = dir.path().join("long.txt");
+    std::fs::write(&long, "a\n".repeat(1201)).unwrap();
+    let mut s = review_git::snapshot(
+        &ReviewRequest::Worktree {
+            repo_path: dir.path().to_string_lossy().into(),
+        },
+        None,
+    )
+    .unwrap();
+    let ids: Vec<_> = s.files.iter().map(|f| f.id.clone()).collect();
+    assert_eq!(ids.len(), 34);
+    assert!(crate::review_copy::patches(&s, &ids).is_err());
+    let long_id = "untracked:long.txt";
+    let long_entry = review_git::prepare_untracked(&s, long_id).unwrap();
+    assert_eq!(long_entry.file.insertions, 1201);
+    review_git::validate_context(&s, &ids).unwrap();
+    assert!(s
+        .files
+        .iter()
+        .filter(|f| f.file.path.ends_with(".png"))
+        .all(|f| f.file.is_binary && f.pin.as_ref().unwrap().get().is_none()));
+    assert!(review_git::validate_context(&s, &["untracked:missing.txt".into()]).is_err());
+    let mtime = std::fs::metadata(&long).unwrap().modified().unwrap();
+    std::fs::write(&long, "b\n".repeat(1201)).unwrap();
+    std::fs::File::options()
+        .write(true)
+        .open(&long)
+        .unwrap()
+        .set_modified(mtime)
+        .unwrap();
+    // An edit with unchanged size and mtime matters only to a pinned selection.
+    review_git::validate_context(&s, &["untracked:asset-0.png".into()]).unwrap();
+    assert!(review_git::validate_context(&s, &ids).is_err());
+    s.untracked_budget = 1;
+    assert!(crate::review_worktree::verify_selection(None, &s, &ids).is_err());
+}

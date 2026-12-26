@@ -143,10 +143,8 @@ pub async fn review_validate(
             let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
             check_active(&app, &snapshot.repo_path)?;
             let ids = file_ids.unwrap_or_default();
-            if ids.len() > 32 {
-                bail!("Copy supports at most 32 text patches");
-            }
-            review_git::validate_selection(&snapshot, &ids)?;
+            review_git::validate_context(&snapshot, &ids)?;
+            check_active(&app, &snapshot.repo_path)?;
             Ok(())
         })()
         .map_err(|e| e.to_string())

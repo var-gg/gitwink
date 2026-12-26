@@ -269,16 +269,37 @@ pub fn verify_selection(
     ids: &[String],
 ) -> Result<()> {
     let mut left = snapshot.untracked_budget;
-    let mut seen = BTreeSet::new();
-    for id in ids.iter().filter(|s| s.starts_with("untracked:")) {
-        if !seen.insert(id) {
+    let mut selected: BTreeSet<&str> = ids
+        .iter()
+        .map(String::as_str)
+        .filter(|s| s.starts_with("untracked:"))
+        .collect();
+    if selected.is_empty() {
+        return Ok(());
+    }
+    let mut to_check = Vec::new();
+    for entry in &snapshot.files {
+        if !selected.remove(entry.id.as_str()) {
             continue;
         }
-        let entry = snapshot.find_file(id)?;
+        if entry.untracked_state == Some("size_limit") {
+            bail!("Untracked file exceeds the remaining 256 MiB review budget");
+        }
+        // A known binary/directory was never opened as text. Its only
+        // exposed data is already protected by the inventory fingerprint.
+        if entry.file.is_binary {
+            continue;
+        }
         left = left
             .checked_sub(entry.file.new_size.unwrap_or(0))
             .context("Selection exceeds the 256 MiB review snapshot limit")?;
-        if let Some(repo) = repo {
+        to_check.push(entry);
+    }
+    if !selected.is_empty() {
+        bail!("File is not in this snapshot");
+    }
+    if let Some(repo) = repo {
+        for entry in to_check {
             pin(repo, entry)?;
         }
     }

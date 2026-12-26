@@ -7,7 +7,7 @@ import { diffMessages } from "../../i18n/messages/diff";
 import { translate } from "../../i18n/translate";
 import { markReviewed, prepareUntracked, reviewCopyPatches, reviewSnapshot, takePendingReview, validateReview,
   type ReviewRequest, type ReviewSnapshot } from "../../lib/review/ipc";
-import { buildReviewContext } from "../../lib/review/context";
+import { buildReviewContext, planReviewCopy } from "../../lib/review/context";
 import { initialReviewSelection, reviewScope } from "../../lib/review/selection";
 import { ReviewFiles } from "./ReviewFiles";
 import { ReviewPatch } from "./ReviewPatch";
@@ -120,15 +120,14 @@ export function ReviewApp() {
     const id = generation.current;
     setBusy(true); setNotice(null); setError(null);
     try {
-      // The Rust batch validates before and after reading. Re-check the same
-      // files once more after formatting, immediately before the clipboard write.
-      const ids = scope.visible.filter(f => scope.copyIds.has(f.id) && !f.isBinary && f.insertions + f.deletions <= 1200).slice(0, 32).map(f => f.id);
-      const patches = await reviewCopyPatches(snapshot.id, ids);
-      const text = await buildReviewContext(snapshot, scope.copyIds, async file => {
+      const plan = planReviewCopy(snapshot, scope.copyIds);
+      const patches = await reviewCopyPatches(snapshot.id, [...plan.patchIds]);
+      const text = await buildReviewContext(plan, async file => {
         if (!patches[file]) throw new Error("Selected patch is unavailable. Refresh the review.");
         return patches[file];
       });
-      await validateReview(snapshot.id, ids);
+      // Metadata can describe selected files even when their patch was omitted.
+      await validateReview(snapshot.id, plan.files.map(f => f.id));
       if (id !== generation.current) return;
       await writeText(text);
       if (id === generation.current) setNotice(i18n._(m.copied));
@@ -165,7 +164,7 @@ export function ReviewApp() {
     <nav className="review-tabs" aria-label={i18n._(m.title)}>
       {Object.entries(modes).map(([kind, label]) => <button key={kind} disabled={!request || busy}
         aria-pressed={request?.kind === kind} className={request?.kind === kind ? "active" : ""}
-        onClick={() => { if (request) { setNotice(null); setRequest(kind === "range"
+        onClick={() => { if (request && request.kind !== kind) { setNotice(null); setRequest(kind === "range"
           ? { kind, repoPath: request.repoPath, base, head } : { kind: kind as "sinceReviewed" | "worktree", repoPath: request.repoPath }); } }}>
         {i18n._(label)}</button>)}
     </nav>

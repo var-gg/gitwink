@@ -2,11 +2,18 @@ import type { FilePatch } from "../../types";
 import type { ReviewSnapshot } from "./ipc";
 import { boundedContext, CONTEXT_BYTE_BUDGET, patchForClipboard, utf8Bytes } from "../contextBudget";
 
-/** Injectable reader keeps the byte/omission policy testable without native IPC. */
-export async function buildReviewContext(snapshot: ReviewSnapshot, selected: Set<string>,
-  read: (id: string) => Promise<FilePatch>): Promise<string> {
+/** Plan once. The metadata list can outlive the much smaller patch budget. */
+export function planReviewCopy(snapshot: ReviewSnapshot, selected: Set<string>) {
   const files = snapshot.files.filter(f => selected.has(f.id));
   if (files.some(f => f.untrackedState)) throw new Error("Untracked file has not been loaded for review");
+  const patchIds = new Set(files.filter(f => !f.isBinary && f.insertions + f.deletions <= 1200)
+    .slice(0, 32).map(f => f.id));
+  return { snapshot, files, patchIds };
+}
+
+/** Injectable reader keeps the byte/omission policy testable without native IPC. */
+export async function buildReviewContext({ snapshot, files, patchIds }: ReturnType<typeof planReviewCopy>,
+  read: (id: string) => Promise<FilePatch>): Promise<string> {
   const overLimit = snapshot.files.filter(f => f.untrackedState === "size_limit").length;
   const lines = ["# gitwink work review", `Repository: ${snapshot.repoName}`,
     `Mode: ${snapshot.mode}`, `Branch: ${snapshot.branch}`,
@@ -26,10 +33,9 @@ export async function buildReviewContext(snapshot: ReviewSnapshot, selected: Set
   if (overLimit) lines.push(`[OMITTED: ${overLimit} untracked files exceed the 256 MiB review budget]`);
   lines.push("", "## Patches");
   used = utf8Bytes(lines.join("\n"));
-  let loaded = 0;
   for (const f of files) {
     if (f.isBinary) continue;
-    if (loaded >= 32 || f.insertions + f.deletions > 1200) {
+    if (!patchIds.has(f.id)) {
       const notice = `[OMITTED: ${JSON.stringify(f.path)} exceeds patch count/line budget]`;
       if (used + utf8Bytes(notice) > CONTEXT_BYTE_BUDGET - 512) break;
       lines.push(notice); used += utf8Bytes(notice) + 1; continue;
@@ -38,7 +44,7 @@ export async function buildReviewContext(snapshot: ReviewSnapshot, selected: Set
     if (used + utf8Bytes(patch) > CONTEXT_BYTE_BUDGET - 512) {
       lines.push(`[OMITTED: ${JSON.stringify(f.path)} and remaining patches exceed byte budget]`); break;
     }
-    lines.push(patch); used += utf8Bytes(patch) + 1; loaded++;
+    lines.push(patch); used += utf8Bytes(patch) + 1;
   }
   return boundedContext(lines.join("\n"));
 }

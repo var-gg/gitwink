@@ -213,6 +213,15 @@ pub fn validate_selection(snapshot: &ReviewSnapshot, ids: &[String]) -> Result<(
     review_worktree::verify_selection(Some(&repo), snapshot, ids)
 }
 
+/// The 32-patch limit applies to batch generation. File descriptions can
+/// include any selection from this (already bounded) snapshot.
+pub fn validate_context(snapshot: &ReviewSnapshot, ids: &[String]) -> Result<()> {
+    if ids.len() > snapshot.files.len() {
+        bail!("Selection exceeds the snapshot file count");
+    }
+    validate_selection(snapshot, ids)
+}
+
 pub fn patch(
     snapshot: &ReviewSnapshot,
     file_id: &str,
