@@ -240,8 +240,11 @@ fn scan(
     direct: bool,
 ) -> Result<Vec<QueueRow>> {
     ensure!(!direct || paths.len() == 1, "Retry just one checkout");
+    if paths.is_empty() || cancel.is_cancelled() {
+        return Ok(Vec::new());
+    }
     let db = cache::open(app)?;
-    let items = candidates(&db, &mut review_commands::store(app)?, &paths)?;
+    let items = candidates(&db, &mut review_commands::reader(app)?, &paths)?;
     if items.is_empty() || cancel.is_cancelled() {
         return Ok(Vec::new());
     }
@@ -261,11 +264,16 @@ fn scan(
         }
         return Ok(inspect(&db, item, true, &cancel)?.into_iter().collect());
     }
-    drop(db);
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let worker = |lane: usize| -> Result<Vec<QueueRow>> {
+    let worker = |lane: usize, existing: Option<Connection>| -> Result<Vec<QueueRow>> {
         let _slot = queue.local[lane].lock().unwrap_or_else(|e| e.into_inner());
-        let conn = cache::open(app)?;
+        if cancel.is_cancelled() {
+            return Ok(Vec::new());
+        }
+        let conn = match existing {
+            Some(conn) => conn,
+            None => cache::open(app)?,
+        };
         let mut found = Vec::new();
         let mut sent = 0;
         while !cancel.is_cancelled() {
@@ -291,11 +299,11 @@ fn scan(
         Ok(found)
     };
     if items.len() == 1 {
-        return worker(0);
+        return worker(0, Some(db));
     }
     std::thread::scope(|scope| {
-        let second = scope.spawn(|| worker(1));
-        let mut rows = worker(0)?;
+        let second = scope.spawn(|| worker(1, None));
+        let mut rows = worker(0, Some(db))?;
         rows.extend(
             second
                 .join()

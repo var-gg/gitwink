@@ -25,7 +25,11 @@ impl ReviewSessions {
     }
 }
 
-pub(crate) fn store(app: &AppHandle) -> Result<rusqlite::Connection> {
+pub(crate) fn reader(app: &AppHandle) -> Result<rusqlite::Connection> {
+    review_store::reader(&app.path().app_data_dir()?.join("review.sqlite"))
+}
+
+fn writer(app: &AppHandle) -> Result<rusqlite::Connection> {
     let dir = app.path().app_data_dir()?;
     std::fs::create_dir_all(&dir)?;
     let conn = rusqlite::Connection::open(dir.join("review.sqlite"))?;
@@ -76,7 +80,7 @@ pub async fn review_snapshot(
             check_active(&app, request.repo_path())?;
             let repo = git2::Repository::open(Path::new(request.repo_path()))?;
             let branch = review_git::checkout(&repo)?.branch;
-            let baseline = review_store::load(&store(&app)?, request.repo_path(), &branch)?;
+            let baseline = review_store::load(&reader(&app)?, request.repo_path(), &branch)?;
             let snapshot = review_git::snapshot(&request, baseline)?;
             if snapshot.branch != branch {
                 bail!("Branch changed while opening review. Refresh the review.");
@@ -162,7 +166,7 @@ pub async fn review_mark_reviewed(
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         (|| -> Result<()> {
             let snapshot = app.state::<ReviewSessions>().get(&snapshot_id)?;
-            review_store::mark(&mut store(&app)?, &snapshot, reset_from.as_deref(), || {
+            review_store::mark(&mut writer(&app)?, &snapshot, reset_from.as_deref(), || {
                 check_active(&app, &snapshot.repo_path)
             })?;
             // Commit succeeded. A closed panel must not turn this into a

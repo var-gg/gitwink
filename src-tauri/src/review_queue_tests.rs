@@ -62,6 +62,44 @@ fn rows(db: &Connection, store: &mut Connection, paths: &[String]) -> Vec<QueueR
 }
 
 #[test]
+fn reading_a_checkout_does_not_create_or_modify_review_storage() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("review.sqlite");
+    let repo = Repository::init(root.path().join("project")).unwrap();
+    let head = commit(&repo, "readme", "start");
+    let mut db = cache::migrated_test_db();
+    let paths = [register(&mut db, repo.workdir().unwrap())];
+    let list = || rows(&db, &mut review_store::reader(&file).unwrap(), &paths);
+    assert_eq!(list()[0].state, "missing");
+    assert!(!file.exists());
+
+    // An interrupted first open can leave an empty file.
+    std::fs::write(&file, []).unwrap();
+    assert_eq!(list()[0].state, "missing");
+    assert_eq!(file.metadata().unwrap().len(), 0);
+    let mut writer = Connection::open(&file).unwrap();
+    review_store::initialize(&writer).unwrap();
+    let snapshot = start(&mut writer, &paths[0]);
+    let reader = review_store::reader(&file).unwrap();
+    assert!(reader
+        .execute("DELETE FROM reviewed_baselines", [])
+        .is_err());
+    assert_eq!(list()[0].state, "current");
+    let saved = review_store::load(&reader, &paths[0], &snapshot.branch)
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.head, head);
+    drop(reader);
+    drop(writer);
+
+    // A failure to read an existing store cannot become a fresh checkout.
+    std::fs::write(&file, b"invalid sqlite file").unwrap();
+    assert!(review_store::reader(&file)
+        .and_then(|mut c| candidates(&db, &mut c, &paths))
+        .is_err());
+}
+
+#[test]
 fn linked_worktrees_and_an_independent_clone_keep_separate_baselines() {
     let root = tempfile::tempdir().unwrap();
     let dir = root.path().join("orbit");

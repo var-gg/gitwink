@@ -5,6 +5,26 @@ use crate::{
 };
 use anyhow::{bail, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension};
+use std::path::Path;
+
+/// Merely inspecting a checkout must not create a profile or take the
+/// writer path. Only a missing or never-initialized file means no history.
+/// Propagate read and schema errors rather than offering to start over.
+pub fn reader(path: &Path) -> Result<Connection> {
+    let empty = match path.metadata() {
+        Ok(meta) => meta.is_file() && meta.len() == 0,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
+        Err(error) => return Err(error.into()),
+    };
+    if empty {
+        let conn = Connection::open_in_memory()?;
+        initialize(&conn)?;
+        return Ok(conn);
+    }
+    let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    conn.busy_timeout(std::time::Duration::from_secs(5))?;
+    Ok(conn)
+}
 
 pub fn initialize(conn: &Connection) -> Result<()> {
     conn.busy_timeout(std::time::Duration::from_secs(5))?;
