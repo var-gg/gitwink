@@ -1,0 +1,314 @@
+{
+  "schema": 1,
+  "version": "0.14.0",
+  "releaseCommit": "fc4965eaf0a7c9749035f6672a957d0f22ec37ad",
+  "tag": "v0.14.0",
+  "execution": "Tagged fast-forward of main and verified channel readbacks",
+  "workflows": {
+    "ci": 52023021776,
+    "release": 52023695534,
+    "store": 52023695447
+  },
+  "validation": {
+    "frontendTests": 178,
+    "rustTests": 247,
+    "rustExecution": "cargo test --locked --offline --lib",
+    "storeScreenshots": 4,
+    "ci": {
+      "runId": 52023021776,
+      "sourceCommit": "fc4965eaf0a7c9749035f6672a957d0f22ec37ad",
+      "windows": "success",
+      "macos": "success"
+    },
+    "reviewAndFirstRun": {
+      "timelineDefault": true,
+      "layouts": 42,
+      "locales": [
+        "en",
+        "ko",
+        "ja"
+      ],
+      "windows": "Isolated WebView2 build, synthetic Git worktrees, injected shortcut signals and no host tray registration",
+      "macos": "AppKit launch observers in temporary universal test apps with and without runtime-style activation",
+      "baselineRecovery": "SQLite hot rollback journal replayed before a read-only query. Last committed point preserved.",
+      "reviewQueue": {
+        "localCheckouts": 100,
+        "deferredPaths": 1,
+        "warmSamples": 6,
+        "nativeIpcMedianMs": {
+          "first": 11.0,
+          "complete": 369.2
+        },
+        "tabClickToAnimationFrameMedianMs": {
+          "shell": 6.2,
+          "first": 29.5,
+          "ready": 419.4
+        },
+        "note": "Synthetic local scenario on Windows. Excludes app launch and user decision time."
+      }
+    },
+    "windowsPackage": {
+      "version": "0.14.0",
+      "formats": [
+        "MSI",
+        "NSIS"
+      ],
+      "cliVersion": "0.14.0",
+      "cliActions": [
+        "show_range",
+        "show_worktree",
+        "show_commit",
+        "show_file_history"
+      ],
+      "updaterSignaturesVerified": [
+        "MSI",
+        "NSIS"
+      ]
+    },
+    "publicArtifacts": [
+      {
+        "name": "gitwink_0.14.0_universal.dmg",
+        "size": 23647508,
+        "sha256": "7b8d802ff784db1159b622d305f5d586ae61ab384cc0c39a25383ff1002add5c",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_universal.dmg"
+      },
+      {
+        "name": "gitwink_0.14.0_x64-setup.exe",
+        "size": 9299655,
+        "sha256": "914e755d0d1d5ad920e9d5ba8dd2c74612bd6e5c88e53141cd3509f27c5355ae",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64-setup.exe"
+      },
+      {
+        "name": "gitwink_0.14.0_x64-setup.exe.sig",
+        "size": 420,
+        "sha256": "3bf5039dc02549815763ed8e2f7c3d8f1e15d7724c0da8090956980912b1df59",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64-setup.exe.sig"
+      },
+      {
+        "name": "gitwink_0.14.0_x64_en-US.msi",
+        "size": 12259328,
+        "sha256": "ac274bd3907b88b5ebad556b7055f931088b095ecdea1a0d8fae0b6bf5ea3859",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64_en-US.msi"
+      },
+      {
+        "name": "gitwink_0.14.0_x64_en-US.msi.sig",
+        "size": 420,
+        "sha256": "0fb38beaed733ec4db4c86cffe1e47b4944315cf9ea6b2d411ae783f3be40067",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64_en-US.msi.sig"
+      },
+      {
+        "name": "gitwink_universal.app.tar.gz",
+        "size": 22796495,
+        "sha256": "3aebd11baec5f956bb247ec965879ec7d2f7585aa8372ea143be384842efcbee",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_universal.app.tar.gz"
+      },
+      {
+        "name": "gitwink_universal.app.tar.gz.sig",
+        "size": 404,
+        "sha256": "ba2d496e5d83e16f5e6aad6e44ebe8513fdb76124afcb6d218117217ead091ef",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_universal.app.tar.gz.sig"
+      },
+      {
+        "name": "latest.json",
+        "size": 5688,
+        "sha256": "f88edcb20c1ddf1e83c7df6125d85fbfb9d7b371da104fe1a5c899432171cd0f",
+        "publicUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/latest.json"
+      }
+    ],
+    "updaterRoutes": [
+      {
+        "target": "windows-x86_64",
+        "asset": "gitwink_0.14.0_x64_en-US.msi",
+        "signatureVerified": true
+      },
+      {
+        "target": "windows-x86_64-msi",
+        "asset": "gitwink_0.14.0_x64_en-US.msi",
+        "signatureVerified": true
+      },
+      {
+        "target": "windows-x86_64-nsis",
+        "asset": "gitwink_0.14.0_x64-setup.exe",
+        "signatureVerified": true
+      },
+      {
+        "target": "darwin-aarch64",
+        "asset": "gitwink_universal.app.tar.gz",
+        "signatureVerified": true
+      },
+      {
+        "target": "darwin-x86_64",
+        "asset": "gitwink_universal.app.tar.gz",
+        "signatureVerified": true
+      },
+      {
+        "target": "darwin-aarch64-app",
+        "asset": "gitwink_universal.app.tar.gz",
+        "signatureVerified": true
+      },
+      {
+        "target": "darwin-x86_64-app",
+        "asset": "gitwink_universal.app.tar.gz",
+        "signatureVerified": true
+      }
+    ],
+    "macBundle": {
+      "bundle": "gg.var.gitwink",
+      "version": "0.14.0",
+      "binaries": {
+        "gitwink": [
+          "arm64",
+          "x86_64"
+        ],
+        "gitwinkctl": [
+          "arm64",
+          "x86_64"
+        ]
+      },
+      "diskImageMatchesUpdater": true,
+      "cliVersion": "0.14.0",
+      "cliHost": "arm64",
+      "cliActions": [
+        "show_range",
+        "show_worktree",
+        "show_commit",
+        "show_file_history"
+      ],
+      "sha256": {
+        "gitwink": "405c287eacebe742ebc5001ff4ecdc9d3ab1aaf75d411b8e54d093f16b992089",
+        "gitwinkctl": "811bf07b009655ceec9eb77c7a47786de3732282227f23a91aeb8bfdbae49f7f"
+      }
+    },
+    "publicLatestEndpoint": "https://github.com/var-gg/gitwink/releases/latest/download/latest.json"
+  },
+  "channels": {
+    "github": {
+      "state": "published_verified",
+      "url": "https://github.com/var-gg/gitwink/releases/tag/v0.14.0",
+      "publishedAt": "2026-12-26T23:36:05Z",
+      "releaseId": 498966185,
+      "checkedAt": "2026-12-26T23:36:28.871567+00:00"
+    },
+    "store": {
+      "state": "published_verified",
+      "previousPublishedVersion": "0.13.0.0",
+      "previousPublishedSubmission": "1152921505702281113",
+      "pendingAtPreflight": null,
+      "submissionId": "1152921505702847587",
+      "status": "Published",
+      "productId": "9P0S21GJD53F",
+      "checkedAt": "2026-12-27T00:22:09.188834+00:00",
+      "packages": [
+        {
+          "version": "0.14.0.0",
+          "fileName": "gitwink_0.14.0.0.msixbundle",
+          "status": "Uploaded"
+        }
+      ],
+      "errors": [],
+      "workflowConclusion": "success",
+      "packageVerification": {
+        "checkedAt": "2026-12-26T23:29:36.404292+00:00",
+        "artifactId": 17941319108,
+        "artifactDigest": "sha256:c16cee7016d2a725dbc0fdd881813556245b69e75ed5339097c5d6c2e5427555",
+        "workflowRun": 52023695447,
+        "file": "gitwink_0.14.0.0.msixbundle",
+        "size": 19869009,
+        "sha256": "84ddc3617eca21d80b28b6f65b56e95965339eb3775a2045f9995d8c0e09d720",
+        "packages": [
+          {
+            "architecture": "x64",
+            "version": "0.14.0.0",
+            "applications": [
+              {
+                "Id": "App",
+                "Executable": "gitwink.exe",
+                "EntryPoint": "Windows.FullTrustApplication"
+              }
+            ],
+            "aliases": [
+              "gitwink.exe"
+            ],
+            "binaries": {
+              "gitwink.exe": "x64"
+            },
+            "entries": 9
+          },
+          {
+            "architecture": "arm64",
+            "version": "0.14.0.0",
+            "applications": [
+              {
+                "Id": "App",
+                "Executable": "gitwink.exe",
+                "EntryPoint": "Windows.FullTrustApplication"
+              }
+            ],
+            "aliases": [
+              "gitwink.exe"
+            ],
+            "binaries": {
+              "gitwink.exe": "arm64"
+            },
+            "entries": 9
+          }
+        ],
+        "identity": {
+          "Name": "var-gg.gitwink",
+          "Publisher": "CN=327A9DCD-418C-44BC-86AF-641282E81095",
+          "Version": "0.14.0.0"
+        }
+      },
+      "publishedSubmission": "1152921505702847587",
+      "pendingSubmission": null,
+      "publicUrl": "https://apps.microsoft.com/detail/9P0S21GJD53F"
+    },
+    "winget": {
+      "state": "pr_verified",
+      "pullRequest": 518400,
+      "url": "https://github.com/microsoft/winget-pkgs/pull/518400",
+      "headSha": "ffbd186dd611bdc0775fac16415ba250784afa21",
+      "manifestVersionVerified": "0.14.0",
+      "installerSha256Verified": "914e755d0d1d5ad920e9d5ba8dd2c74612bd6e5c88e53141cd3509f27c5355ae",
+      "installerUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64-setup.exe",
+      "mergedAt": null,
+      "mergeCommit": null,
+      "checkedAt": "2026-12-27T00:23:19.521446+00:00",
+      "forkBefore": "af8adc69715946cf612af23e7cdbc26bf84ee44f",
+      "forkAfter": "7e0e5e2c95d42127eaffccde3db708ca0d8e3183",
+      "forkSync": "Verified fast-forward with expected head before release. Force disabled.",
+      "validationChecks": {
+        "passed": 11,
+        "skipped": 30
+      },
+      "workflowConclusion": "success"
+    },
+    "scoop": {
+      "state": "published_verified",
+      "commit": "7744bad1dda4cea08b14b3713a16a06ecb0ad44d",
+      "manifestUrl": "https://raw.githubusercontent.com/var-gg/scoop-bucket/master/bucket/gitwink.json",
+      "version": "0.14.0",
+      "installerUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64_en-US.msi",
+      "sha256": "ac274bd3907b88b5ebad556b7055f931088b095ecdea1a0d8fae0b6bf5ea3859",
+      "checkedAt": "2026-12-26T23:37:33.363403+00:00",
+      "workflowRun": 52025873632,
+      "workflowUrl": "https://github.com/var-gg/scoop-bucket/actions/runs/52025873632"
+    }
+  },
+  "updatedAt": "2026-12-27T00:23:23.038381+00:00",
+  "workflowConclusions": {
+    "ci": "success",
+    "release": "success",
+    "store": "success"
+  },
+  "completion": {
+    "github": true,
+    "store": true,
+    "winget": false,
+    "scoop": true
+  },
+  "remaining": [
+    "WinGet moderator approval and upstream merge",
+    "WinGet public catalog propagation and installer readback"
+  ]
+}
