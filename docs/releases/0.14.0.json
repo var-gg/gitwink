@@ -264,16 +264,32 @@
       "publicUrl": "https://apps.microsoft.com/detail/9P0S21GJD53F"
     },
     "winget": {
-      "state": "pr_verified",
+      "state": "published_verified",
       "pullRequest": 518400,
       "url": "https://github.com/microsoft/winget-pkgs/pull/518400",
       "headSha": "ffbd186dd611bdc0775fac16415ba250784afa21",
       "manifestVersionVerified": "0.14.0",
       "installerSha256Verified": "914e755d0d1d5ad920e9d5ba8dd2c74612bd6e5c88e53141cd3509f27c5355ae",
       "installerUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64-setup.exe",
-      "mergedAt": null,
-      "mergeCommit": null,
-      "checkedAt": "2026-12-27T00:23:19.521446+00:00",
+      "mergedAt": "2026-12-27T00:27:02Z",
+      "mergeCommit": "ddf8530a0d4470ffd09a172b232acd94846cc985",
+      "checkedAt": "2026-12-27T00:27:20.235010+00:00",
+      "upstreamManifestUrl": "https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/v/var-gg/gitwink/0.14.0/var-gg.gitwink.installer.yaml",
+      "upstreamManifestVerifiedAt": "2026-12-27T00:27:21.102649+00:00",
+      "catalogProbe": {
+        "checkedAt": "2026-12-27T04:06:04.902386+00:00",
+        "source": "winget",
+        "sourceEndpoint": "https://cdn.winget.microsoft.com/cache",
+        "sourceRefresh": "success",
+        "command": "winget show --id var-gg.gitwink --exact --source winget --version 0.14.0 --disable-interactivity",
+        "requestedVersion": "0.14.0",
+        "result": "found",
+        "version": "0.14.0",
+        "installerType": "nullsoft",
+        "installerUrl": "https://github.com/var-gg/gitwink/releases/download/v0.14.0/gitwink_0.14.0_x64-setup.exe",
+        "installerSha256": "914e755d0d1d5ad920e9d5ba8dd2c74612bd6e5c88e53141cd3509f27c5355ae",
+        "wingetClient": "v1.30.320"
+      },
       "forkBefore": "af8adc69715946cf612af23e7cdbc26bf84ee44f",
       "forkAfter": "7e0e5e2c95d42127eaffccde3db708ca0d8e3183",
       "forkSync": "Verified fast-forward with expected head before release. Force disabled.",
@@ -295,7 +311,7 @@
       "workflowUrl": "https://github.com/var-gg/scoop-bucket/actions/runs/52025873632"
     }
   },
-  "updatedAt": "2026-12-27T00:23:23.038381+00:00",
+  "updatedAt": "2026-12-27T04:06:16.734166+00:00",
   "workflowConclusions": {
     "ci": "success",
     "release": "success",
@@ -304,11 +320,9 @@
   "completion": {
     "github": true,
     "store": true,
-    "winget": false,
+    "winget": true,
     "scoop": true
   },
-  "remaining": [
-    "WinGet moderator approval and upstream merge",
-    "WinGet public catalog propagation and installer readback"
-  ]
+  "remaining": [],
+  "completedAt": "2026-12-27T04:06:16.734166+00:00"
 }
